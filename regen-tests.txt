@@ -1,1 +1,1 @@
-tests/regression_tests
+tests/regression_tests/mgxs_photon tests/regression_tests/weightwindows
