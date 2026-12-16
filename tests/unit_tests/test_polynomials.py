@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 import openmc
 
@@ -123,3 +124,23 @@ def test_zernike():
     assert np.allclose(ref_vals, test_vals)    
     
 
+
+
+@pytest.mark.parametrize("domain", [(-1.0, 1.0), (0.0, 2.0), (-5.0, 3.0)])
+def test_legendre_from_expcoef(domain):
+    """Expansion coefficients a_n = integral of P_n(x') f(x) dx over the domain
+    (as produced by a functional expansion tally) reconstruct f."""
+    from numpy.polynomial import legendre
+    a, b = domain
+
+    def f(x):
+        return 3.0*x**3 - x + 2.0
+
+    nodes, weights = legendre.leggauss(10)
+    x = 0.5*(b - a)*nodes + 0.5*(a + b)
+    coef = [np.sum(weights*0.5*(b - a)*f(x)*legendre.legval(nodes, [0]*n + [1]))
+            for n in range(4)]
+    poly = openmc.legendre_from_expcoef(coef, domain)
+    assert isinstance(poly, np.polynomial.Legendre)
+    xs = np.linspace(a, b, 7)
+    np.testing.assert_allclose(poly(xs), f(xs), rtol=1e-10, atol=1e-10)
