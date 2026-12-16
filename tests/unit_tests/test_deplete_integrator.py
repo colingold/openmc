@@ -373,3 +373,15 @@ def test_timesteps(integrator):
         integrator(op, ref_timesteps, power, timestep_units='🐨')
     with pytest.raises(ValueError, match="unit"):
         integrator(op, [(800.0, 'gorillas')], power)
+
+
+@pytest.mark.parametrize("scheme", dummy_operator.SCHEMES)
+def test_integrator_writes_bos_data_every_step(run_in_tmpdir, scheme):
+    """Every integrator writes beginning-of-step data (statepoints) for each
+    step, including the stochastic implicit ones (see #3040)"""
+    bundle = dummy_operator.SCHEMES[scheme]
+    operator = dummy_operator.DummyOperator()
+    steps_written = []
+    operator.write_bos_data = steps_written.append
+    bundle.solver(operator, [0.75, 0.75], 1.0).integrate()
+    assert steps_written == [0, 1, 2]
