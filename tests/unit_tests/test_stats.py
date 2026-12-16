@@ -202,6 +202,47 @@ def test_powerlaw():
     assert np.all(weights != 1.0)
 
 
+def _powerlaw_mean(a, b, n):
+    """Mean of the density c*|x|^n over [a, b]"""
+    numer = (abs(b)**(n + 2) - abs(a)**(n + 2)) / (n + 2)
+    denom = (np.copysign(abs(b)**(n + 1), b) -
+             np.copysign(abs(a)**(n + 1), a)) / (n + 1)
+    return numer / denom
+
+
+@pytest.mark.flaky(reruns=1)
+@pytest.mark.parametrize('a, b, n', [
+    (-1.0, 1.0, 2.0),    # symmetric, mean zero
+    (-2.0, 1.0, 2.0),    # asymmetric across zero
+    (-1.0, 3.0, 0.5),    # non-integer exponent across zero
+    (-5.0, -1.0, 1.0),   # entirely negative, odd exponent of |x|
+    (-5.0, -1.0, -3.0),  # entirely negative, exponent below -1
+])
+def test_powerlaw_negative_domain(a, b, n):
+    d = openmc.stats.PowerLaw(a, b, n)
+    assert d.support == (a, b)
+
+    # Round trip through XML keeps the negative bound
+    d = openmc.stats.Univariate.from_xml_element(d.to_xml_element('dist'))
+    assert (d.a, d.b, d.n) == (a, b, n)
+
+    samples, _ = d.sample(1_000_000, seed=1)
+    assert np.all((samples >= a) & (samples <= b))
+    assert_sample_mean(samples, _powerlaw_mean(a, b, n))
+
+    # Density is non-negative and integrates to one
+    x = np.linspace(a, b, 200_001)
+    pdf = d.evaluate(x)
+    assert np.all(pdf >= 0.0)
+    assert trapezoid(pdf, x) == pytest.approx(1.0, rel=1e-3)
+
+
+def test_powerlaw_singular_at_zero():
+    with pytest.raises(ValueError, match='contains zero'):
+        openmc.stats.PowerLaw(-1.0, 1.0, -1.5)
+    with pytest.raises(ValueError, match='contains zero'):
+        openmc.stats.PowerLaw(-1.0, 0.0, -1.0)
+
 @pytest.mark.flaky(reruns=1)
 def test_maxwell():
     theta = 1.2895e6

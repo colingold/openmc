@@ -278,6 +278,22 @@ double Uniform::evaluate(double x) const
 // PowerLaw implementation
 //==============================================================================
 
+namespace {
+
+//! Signed power, sgn(x)*|x|^p, which is the antiderivative of |x|^(p-1)
+//! (up to a factor of p) on either side of zero
+double signed_pow(double x, double p)
+{
+  return std::copysign(std::pow(std::fabs(x), p), x);
+}
+
+} // namespace
+
+PowerLaw::PowerLaw(double a, double b, double n)
+{
+  init(a, b, n);
+}
+
 PowerLaw::PowerLaw(pugi::xml_node node)
 {
   auto params = get_node_array<double>(node, "parameters");
@@ -286,33 +302,41 @@ PowerLaw::PowerLaw(pugi::xml_node node)
                 "parameters specified.");
   }
 
-  const double a = params.at(0);
-  const double b = params.at(1);
-  const double n = params.at(2);
-
-  offset_ = std::pow(a, n + 1);
-  span_ = std::pow(b, n + 1) - offset_;
-  ninv_ = 1 / (n + 1);
+  init(params.at(0), params.at(1), params.at(2));
 
   read_bias_from_xml(node);
 }
 
+void PowerLaw::init(double a, double b, double n)
+{
+  if (a < 0.0 && b >= 0.0 && n <= -1.0) {
+    fatal_error("PowerLaw distribution with an exponent of -1 or less cannot "
+                "span an interval that contains zero.");
+  }
+
+  a_ = a;
+  b_ = b;
+  n_ = n;
+  offset_ = signed_pow(a, n + 1);
+  span_ = signed_pow(b, n + 1) - offset_;
+  ninv_ = 1 / (n + 1);
+}
+
 double PowerLaw::evaluate(double x) const
 {
-  if (x <= a()) {
+  if (x <= a_) {
     return 0.0;
-  } else if (x >= b()) {
+  } else if (x >= b_) {
     return 0.0;
   } else {
-    int pwr = n() + 1;
-    double norm = pwr / span_;
-    return norm * std::pow(std::fabs(x), n());
+    double norm = (n_ + 1) / span_;
+    return norm * std::pow(std::fabs(x), n_);
   }
 }
 
 double PowerLaw::sample_unbiased(uint64_t* seed) const
 {
-  return std::pow(offset_ + prn(seed) * span_, ninv_);
+  return signed_pow(offset_ + prn(seed) * span_, ninv_);
 }
 
 //==============================================================================

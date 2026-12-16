@@ -178,24 +178,24 @@ private:
 };
 
 //==============================================================================
-//! PowerLaw distribution over the interval [a,b] with exponent n : p(x)=c x^n
+//! PowerLaw distribution over the interval [a,b] with exponent n :
+//! p(x)=c |x|^n. The interval may include negative values, in which case it
+//! must not contain zero unless n > -1.
 //==============================================================================
 
 class PowerLaw : public Distribution {
 public:
   explicit PowerLaw(pugi::xml_node node);
-  PowerLaw(double a, double b, double n)
-    : offset_ {std::pow(a, n + 1)}, span_ {std::pow(b, n + 1) - offset_},
-      ninv_ {1 / (n + 1)} {};
+  PowerLaw(double a, double b, double n);
 
   //! Evaluate probability density, f(x), at a point
   //! \param x Point to evaluate f(x)
   //! \return f(x)
   double evaluate(double x) const override;
 
-  double a() const { return std::pow(offset_, ninv_); }
-  double b() const { return std::pow(offset_ + span_, ninv_); }
-  double n() const { return 1 / ninv_ - 1; }
+  double a() const { return a_; }
+  double b() const { return b_; }
+  double n() const { return n_; }
 
 protected:
   //! Sample a value (unbiased) from the distribution
@@ -204,9 +204,16 @@ protected:
   double sample_unbiased(uint64_t* seed) const override;
 
 private:
+  //! Set parameters and precompute values used for sampling
+  void init(double a, double b, double n);
+
+  double a_; //!< Lower bound of interval
+  double b_; //!< Upper bound of interval
+  double n_; //!< Exponent
+
   //! Store processed values in object to allow for faster sampling
-  double offset_; //!< a^(n+1)
-  double span_;   //!< b^(n+1) - a^(n+1)
+  double offset_; //!< sgn(a)*|a|^(n+1)
+  double span_;   //!< sgn(b)*|b|^(n+1) - sgn(a)*|a|^(n+1)
   double ninv_;   //!< 1/(n+1)
 };
 
