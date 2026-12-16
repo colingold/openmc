@@ -1,3 +1,4 @@
+import copy
 from numbers import Integral, Real
 
 import lxml.etree as ET
@@ -54,6 +55,31 @@ class ExpansionFilter(Filter):
         order = int(get_text(elem, "order"))
         return cls(order, filter_id=filter_id)
 
+    def _merge_key(self):
+        """Return the filter parameters, other than the order, that must
+        match for two expansion filters to be merged."""
+        return ()
+
+    def can_merge(self, other):
+        """Determine if filter can be merged with another.
+
+        Expansion filters can only be merged if they are of the same type and
+        all of their parameters other than the expansion order are identical.
+
+        Parameters
+        ----------
+        other : openmc.Filter
+            Filter to compare with
+
+        Returns
+        -------
+        bool
+            Whether the filter can be merged
+
+        """
+        return type(self) is type(other) and \
+            self._merge_key() == other._merge_key()
+
     def merge(self, other):
         """Merge this filter with another.
 
@@ -79,8 +105,12 @@ class ExpansionFilter(Filter):
             msg = f'Unable to merge "{type(self)}" with "{type(other)}"'
             raise ValueError(msg)
 
-        # Create a new filter with these bins and a new auto-generated ID
-        return type(self)(max(self.order, other.order))
+        # Create a new filter with the maximum order of the two filters, the
+        # same remaining parameters, and a new auto-generated ID
+        merged = copy.copy(self)
+        merged.id = None
+        merged.order = max(self.order, other.order)
+        return merged
 
 
 class LegendreFilter(ExpansionFilter):
@@ -201,6 +231,9 @@ class SpatialLegendreFilter(ExpansionFilter):
     def order(self, order):
         ExpansionFilter.order.__set__(self, order)
         self.bins = [f'P{i}' for i in range(order + 1)]
+
+    def _merge_key(self):
+        return (self.axis, self.minimum, self.maximum)
 
     @property
     def axis(self):
@@ -323,6 +356,9 @@ class SphericalHarmonicsFilter(ExpansionFilter):
         self.bins = [f'Y{n},{m}'
                      for n in range(order + 1)
                      for m in range(-n, n + 1)]
+
+    def _merge_key(self):
+        return (self.cosine,)
 
     @property
     def cosine(self):
@@ -448,6 +484,9 @@ class ZernikeFilter(ExpansionFilter):
     def __repr__(self):
         string = type(self).__name__ + '\n'
         string += '{: <16}=\t{}\n'.format('\tOrder', self.order)
+        string += '{: <16}=\t{}\n'.format('\tX', self.x)
+        string += '{: <16}=\t{}\n'.format('\tY', self.y)
+        string += '{: <16}=\t{}\n'.format('\tR', self.r)
         string += '{: <16}=\t{}\n'.format('\tID', self.id)
         return string
 
@@ -457,6 +496,9 @@ class ZernikeFilter(ExpansionFilter):
         self.bins = [f'Z{n},{m}'
                      for n in range(order + 1)
                      for m in range(-n, n + 1, 2)]
+
+    def _merge_key(self):
+        return (self.x, self.y, self.r)
 
     @property
     def x(self):

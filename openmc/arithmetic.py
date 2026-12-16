@@ -287,7 +287,7 @@ class CrossFilter:
         """
 
         left_index = self.left_filter.get_bin_index(filter_bin[0])
-        right_index = self.right_filter.get_bin_index(filter_bin[0])
+        right_index = self.right_filter.get_bin_index(filter_bin[1])
         filter_index = left_index * self.right_filter.num_bins + right_index
         return filter_index
 
@@ -683,7 +683,7 @@ class AggregateFilter:
 
         # Repeat and tile bins as needed for DataFrame
         filter_bins = np.repeat(filter_bins, stride)
-        tile_factor = data_size / len(filter_bins)
+        tile_factor = data_size // len(filter_bins)
         filter_bins = np.tile(filter_bins, tile_factor)
 
         # Create DataFrame with aggregated bins
