@@ -451,7 +451,7 @@ class IndependentSource(SourceBase):
 
         Returns
         -------
-        openmc.Source
+        openmc.IndependentSource
             Source generated from XML element
 
         """

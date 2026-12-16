@@ -276,7 +276,7 @@ class WeightWindows(_FortranObjectWithID):
 
         Parameters
         ----------
-        tally : openmc.lib.Tally object
+        tally : openmc.lib.Tally
             The tally used to update weight window information
         value : str
             Value type used to generate weight windows. One of {'mean', 'rel_err'}.

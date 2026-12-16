@@ -97,7 +97,8 @@ VTK Mesh File Generation
 ------------------------
 
 VTK files of OpenMC meshes can be created using the
-:meth:`openmc.Mesh.write_data_to_vtk` method, which selects the file format
+:meth:`write_data_to_vtk() <openmc.StructuredMesh.write_data_to_vtk>` method
+of each mesh class, which selects the file format
 from the filename extension. All mesh types can be written to the HDF5-based
 VTKHDF format (``.vtkhdf``), which does not require the ``vtk`` module to write.
 A :class:`~openmc.RegularMesh` is written as VTK image data, and the other
@@ -123,7 +124,7 @@ shaped with dimensions that match the dimensions of the mesh itself.
 
 
 For all mesh types, if a flat data array is provided to the mesh, it is expected
-that the data is ordered in the same ordering as the :attr:`openmc.Mesh.indices`
+that the data is ordered in the same ordering as the :attr:`openmc.MeshBase.indices`
 for that mesh object. When providing data directly from a tally, as shown below,
 a flat array for a given dataset can be passed directly to this method.
 

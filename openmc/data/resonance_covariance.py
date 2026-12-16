@@ -76,7 +76,7 @@ class ResonanceCovariances(Resonances):
         ----------
         ev : openmc.data.endf.Evaluation or endf.Material
             ENDF evaluation
-        resonances : openmc.data.Resonance object
+        resonances : openmc.data.Resonance
             openmc.data.Resonanance object generated from the same evaluation
             used to import values not contained in File 32
 
@@ -149,7 +149,7 @@ class ResonanceCovarianceRange:
         The covariance matrix contained within the ENDF evaluation
     lcomp : int
         Flag indicating format of the covariance matrix within the ENDF file
-    file2res : openmc.data.ResonanceRange object
+    file2res : openmc.data.ResonanceRange
         Corresponding resonance range with File 2 data.
     mpar : int
         Number of parameters in covariance matrix for each individual resonance
@@ -222,7 +222,7 @@ class ResonanceCovarianceRange:
 
         Returns
         -------
-        samples : list of openmc.data.ResonanceCovarianceRange objects
+        samples : list of openmc.data.ResonanceCovarianceRange
             List of samples size `n_samples`
 
         """
@@ -327,7 +327,7 @@ class MultiLevelBreitWignerCovariance(ResonanceCovarianceRange):
         Number of parameters in covariance matrix for each individual resonance
     lcomp : int
         Flag indicating format of the covariance matrix within the ENDF file
-    file2res : openmc.data.ResonanceRange object
+    file2res : openmc.data.ResonanceRange
         Corresponding resonance range with File 2 data.
     formalism : str
         String descriptor of formalism
@@ -358,7 +358,7 @@ class MultiLevelBreitWignerCovariance(ResonanceCovarianceRange):
         items : list
             Items from the CONT record at the start of the resonance range
             subsection
-        resonance : openmc.data.ResonanceRange object
+        resonance : openmc.data.ResonanceRange
             Corresponding resonance range with File 2 data.
 
         Returns
@@ -519,7 +519,7 @@ class SingleLevelBreitWignerCovariance(MultiLevelBreitWignerCovariance):
         String descriptor of formalism
     lcomp : int
         Flag indicating format of the covariance matrix within the ENDF file
-    file2res : openmc.data.ResonanceRange object
+    file2res : openmc.data.ResonanceRange
         Corresponding resonance range with File 2 data.
     """
 
@@ -557,7 +557,7 @@ class ReichMooreCovariance(ResonanceCovarianceRange):
         Flag indicating format of the covariance matrix within the ENDF file
     mpar : int
         Number of parameters in covariance matrix for each individual resonance
-    file2res : openmc.data.ResonanceRange object
+    file2res : openmc.data.ResonanceRange
         Corresponding resonance range with File 2 data.
     formalism : str
         String descriptor of formalism
@@ -589,7 +589,7 @@ class ReichMooreCovariance(ResonanceCovarianceRange):
         items : list
             Items from the CONT record at the start of the resonance range
             subsection
-        resonance : openmc.data.Resonance object
+        resonance : openmc.data.Resonance
             openmc.data.Resonanance object generated from the same evaluation
             used to import values not contained in File 32
 

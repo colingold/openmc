@@ -598,7 +598,7 @@ class XSdata:
 
         See also
         --------
-        openmc.mgxs_library.set_total_mgxs()
+        openmc.XSdata.set_total_mgxs
 
         """
 
@@ -627,7 +627,7 @@ class XSdata:
 
         See also
         --------
-        openmc.mgxs_library.set_absorption_mgxs()
+        openmc.XSdata.set_absorption_mgxs
 
         """
 
@@ -656,7 +656,7 @@ class XSdata:
 
         See also
         --------
-        openmc.mgxs_library.set_fission_mgxs()
+        openmc.XSdata.set_fission_mgxs
 
         """
 
@@ -687,7 +687,7 @@ class XSdata:
 
         See also
         --------
-        openmc.mgxs_library.set_kappa_fission_mgxs()
+        openmc.XSdata.set_kappa_fission_mgxs
 
         """
 
@@ -718,7 +718,7 @@ class XSdata:
 
         See also
         --------
-        openmc.mgxs_library.set_chi_mgxs()
+        openmc.XSdata.set_chi_mgxs
 
         """
 
@@ -747,7 +747,7 @@ class XSdata:
 
         See also
         --------
-        openmc.mgxs_library.set_chi_prompt_mgxs()
+        openmc.XSdata.set_chi_prompt_mgxs
 
         """
 
@@ -776,7 +776,7 @@ class XSdata:
 
         See also
         --------
-        openmc.mgxs_library.set_chi_delayed_mgxs()
+        openmc.XSdata.set_chi_delayed_mgxs
 
         """
 
@@ -807,7 +807,7 @@ class XSdata:
 
         See also
         --------
-        openmc.mgxs_library.set_beta_mgxs()
+        openmc.XSdata.set_beta_mgxs
 
         """
 
@@ -836,7 +836,7 @@ class XSdata:
 
         See also
         --------
-        openmc.mgxs_library.set_decay_rate_mgxs()
+        openmc.XSdata.set_decay_rate_mgxs
 
         """
 
@@ -865,7 +865,7 @@ class XSdata:
 
         See also
         --------
-        openmc.mgxs_library.set_scatter_matrix_mgxs()
+        openmc.XSdata.set_scatter_matrix_mgxs
 
         """
 
@@ -896,7 +896,7 @@ class XSdata:
 
         See also
         --------
-        openmc.mgxs_library.set_multiplicity_matrix_mgxs()
+        openmc.XSdata.set_multiplicity_matrix_mgxs
 
         """
 
@@ -927,7 +927,7 @@ class XSdata:
 
         See also
         --------
-        openmc.mgxs_library.set_nu_fission_mgxs()
+        openmc.XSdata.set_nu_fission_mgxs
 
         """
 
@@ -959,7 +959,7 @@ class XSdata:
 
         See also
         --------
-        openmc.mgxs_library.set_prompt_nu_fission_mgxs()
+        openmc.XSdata.set_prompt_nu_fission_mgxs
 
         """
 
@@ -991,7 +991,7 @@ class XSdata:
 
         See also
         --------
-        openmc.mgxs_library.set_delayed_nu_fission_mgxs()
+        openmc.XSdata.set_delayed_nu_fission_mgxs
 
         """
 

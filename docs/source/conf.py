@@ -154,8 +154,29 @@ html_favicon = 'favicon.ico'
 # so a file named "default.css" will overwrite the builtin "default.css".
 html_static_path = ['_static']
 
+# Public aliases that are documented under a different (canonical) name. A
+# cross-reference to an alias is resolved to the documented object.
+REFERENCE_ALIASES = {
+    'openmc.Model': 'openmc.model.Model',
+}
+
+
+def resolve_alias(app, env, node, contnode):
+    if node.get('refdomain') != 'py':
+        return None
+    target = node.get('reftarget', '')
+    for alias, canonical in REFERENCE_ALIASES.items():
+        if target == alias or target.startswith(alias + '.'):
+            new_target = canonical + target[len(alias):]
+            return env.get_domain('py').resolve_xref(
+                env, node['refdoc'], app.builder, node['reftype'],
+                new_target, node, contnode)
+    return None
+
+
 def setup(app):
     app.add_css_file('theme_overrides.css')
+    app.connect('missing-reference', resolve_alias)
 
 # If not '', a 'Last updated on:' timestamp is inserted at every page bottom,
 # using the given strftime format.

@@ -90,11 +90,11 @@ def deplete(func, chain, n, rates, dt, current_timestep=None, matrix_func=None,
         rates, fission_yields)``, where ``fission_yields = {parent: {product:
         yield_frac}}`` Expected to return the depletion matrix required by
         ``func``
-    transfer_rates : openmc.deplete.TransferRates, Optional
+    transfer_rates : openmc.deplete.transfer_rates.TransferRates, Optional
         Transfer rates for continuous removal/feed.
 
         .. versionadded:: 0.14.0
-    external_source_rates : openmc.deplete.ExternalSourceRates, Optional
+    external_source_rates : openmc.deplete.transfer_rates.ExternalSourceRates, Optional
         External source rates for continuous removal/feed.
 
         .. versionadded:: 0.15.3

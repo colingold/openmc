@@ -298,7 +298,7 @@ class Model:
         This method adds tallies to the model for calculating two kinetics
         parameters, the generation time and the effective delayed neutron
         fraction (beta effective). After a model is run, these parameters can be
-        determined through the :meth:`openmc.StatePoint.ifp_results` method.
+        determined through the :meth:`openmc.StatePoint.get_kinetics_parameters` method.
 
         Parameters
         ----------
@@ -588,7 +588,7 @@ class Model:
             of the last timestep. Defaults to running this transport solve.
         operator_kwargs : dict
             Keyword arguments passed to the depletion operator initializer
-            (e.g., :func:`openmc.deplete.Operator`)
+            (e.g., :class:`openmc.deplete.CoupledOperator`)
         directory : PathLike, optional
             Directory to write XML files to. If it doesn't exist already, it
             will be created. Defaults to the current working directory

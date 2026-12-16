@@ -56,7 +56,7 @@ New Features
 - The :func:`openmc.stats.delta_function` convenience function can be used for
   specifying distributions with a single point (`#3090
   <https://github.com/openmc-dev/openmc/pull/3090>`_)
-- Added a :meth:`openmc,Material.get_element_atom_densities` method (`#3103
+- Added a :meth:`openmc.Material.get_element_atom_densities` method (`#3103
   <https://github.com/openmc-dev/openmc/pull/3103>`_)
 - Several third-party dependencies have been removed:
     - Cython (`#3111 <https://github.com/openmc-dev/openmc/pull/3111>`_)

@@ -592,26 +592,6 @@ materials (specific nuclide content, densities, or depletion behavior) are
 required.
 
 
-Replacing materials by name
-^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-If a DAGMC file includes material name tags, you can replace all cells that
-reference a particular name with an :class:`openmc.Material` using
-:meth:`~openmc.DAGMCUniverse.replace_material_assignment`::
-
-  import openmc
-
-  dag_univ = openmc.DAGMCUniverse('dagmc.h5m')
-
-  fuel = openmc.Material(name='fuel')
-  fuel.add_nuclide('U235', 0.05)
-  fuel.add_nuclide('U238', 0.95)
-  fuel.set_density('g/cm3', 10.5)
-
-  dag_univ.replace_material_assignment('Fuel', fuel)
-
-This lets you keep CAD geometry while adopting OpenMC material definitions.
-
 Per-cell material overrides
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -630,9 +610,9 @@ ID::
   dag_univ.add_material_override(1, enriched)
 
 In the case that the :class:`openmc.DAGMCUniverse` has already been synchronized,
-a :class:`openmc.DAGMCCell` object can also be provide to assign the material.
+a :class:`openmc.DAGMCCell` object can also be provided to assign the material.
 
-Overrides are written to the `<material_overrides>` element of the
+Overrides are written as ``<cell>`` sub-elements of the
 :ref:`<dagmc_universe> <dagmc_element>` XML element so the C++ core can apply
 them on initialization.
 
@@ -658,7 +638,7 @@ by the user, it is possible to assign this volume to a cell without performing a
   cell.volume = ufloat(17.0, 0.1)
 
 Once a volume is set, and a cell is filled with a material or distributed
-materials, it is possible to use the :func:`~openmc.Cell.atoms` method to obtain
+materials, it is possible to use the :meth:`~openmc.Cell.atoms` method to obtain
 a dictionary of nuclides and their total number of atoms in all instances
 of a cell (e.g. ``{'H1': 1.0e22, 'O16': 0.5e22, ...}``)::
 

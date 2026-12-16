@@ -1554,7 +1554,7 @@ class RegularMesh(StructuredMesh):
 
         Returns
         -------
-        openmc.Mesh
+        openmc.RegularMesh
             Mesh generated from XML element
 
         """

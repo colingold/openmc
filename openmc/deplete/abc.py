@@ -620,12 +620,12 @@ class Integrator(ABC):
         Solvers that do not support multiple substeps should raise an exception
         when ``substeps > 1``.
 
-    transfer_rates : openmc.deplete.TransferRates
+    transfer_rates : openmc.deplete.transfer_rates.TransferRates
         Transfer rates for the depletion system used to model continuous
         removal/feed between materials.
 
         .. versionadded:: 0.14.0
-    external_source_rates : openmc.deplete.ExternalSourceRates
+    external_source_rates : openmc.deplete.transfer_rates.ExternalSourceRates
         External source rates for the depletion system.
 
         .. versionadded:: 0.15.3
