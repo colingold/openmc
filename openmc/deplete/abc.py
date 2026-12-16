@@ -1406,6 +1406,11 @@ class SIIntegrator(Integrator):
 
                 proc_time, n_end, res_end = self(n, res.rates, dt, p, i)
 
+                # The last transport solve of this step gives the data at the
+                # beginning of the next step, so write it out now as other
+                # integrators do
+                self.operator.write_bos_data(self._i_res + i + 1)
+
                 StepResult.save(
                     self.operator,
                     n,
@@ -1435,7 +1440,6 @@ class SIIntegrator(Integrator):
                 write_rates=write_rates,
                 path=path
             )
-            self.operator.write_bos_data(self._i_res + len(self))
 
         self.operator.finalize()
 
