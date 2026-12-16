@@ -12,6 +12,9 @@ env:
   HDF5_ROOT: /usr
   OMP_NUM_THREADS: 2
 
+permissions:
+  contents: write
+
 jobs:
   regen:
     runs-on: ubuntu-22.04
@@ -66,7 +69,10 @@ jobs:
             'tests/regression_tests/**/inputs_true.dat' > updated/files.txt
           cat updated/files.txt
           tar -czf updated/refs.tar.gz -T updated/files.txt || true
-      - uses: actions/upload-artifact@v4
-        with:
-          name: updated-refs
-          path: updated/
+      - name: Push updated references back to this scratch branch
+        run: |
+          git config user.name "regen-bot"
+          git config user.email "regen-bot@users.noreply.github.com"
+          git add $(cat updated/files.txt) || true
+          git commit -m "Updated regression references" || echo "nothing to commit"
+          git push origin HEAD:${GITHUB_REF_NAME}
