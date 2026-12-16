@@ -540,9 +540,10 @@ class AggregateFilter:
         return str(other) == str(self)
 
     def __gt__(self, other):
-        if self.type != other.type:
+        if self.type != _filter_type(other):
             self_type = _filter_type(self.aggregate_filter)
-            other_type = _filter_type(other.aggregate_filter)
+            other_type = _filter_type(getattr(
+                other, 'aggregate_filter', other))
             if self_type in _FILTER_TYPES and other_type in _FILTER_TYPES:
                 delta = _FILTER_TYPES.index(self_type) - \
                         _FILTER_TYPES.index(other_type)

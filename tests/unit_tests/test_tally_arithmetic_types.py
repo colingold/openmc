@@ -207,3 +207,13 @@ def test_filter_ordering_is_consistent():
     m = openmc.MaterialFilter([1])
     assert sorted([e, c, m]) == sorted([m, e, c]) == sorted([c, m, e])
     assert e > c and not c > e
+
+
+def test_sort_mixed_filter_and_aggregate_filter():
+    # Tally.can_merge sorts filter lists that can hold both kinds
+    energy = openmc.EnergyFilter([0.0, 0.625, 20.0e6])
+    agg = openmc.arithmetic.AggregateFilter(
+        openmc.DistribcellFilter(1), [(0, 1)], 'sum')
+    assert sorted([energy, agg]) == sorted([agg, energy])
+    assert not energy > agg
+    assert not energy < agg

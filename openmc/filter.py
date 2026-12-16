@@ -45,6 +45,15 @@ def _mesh_current_names(mesh):
     return names
 
 
+def _filter_type_name(f):
+    """Return the lowercase type name used to order filters. Works for
+    Filter objects and for derived filters (e.g. AggregateFilter) that only
+    have a ``type`` attribute."""
+    if hasattr(f, 'short_name'):
+        return f.short_name.lower()
+    return str(getattr(f, 'type', '')).lower()
+
+
 class FilterMeta(ABCMeta):
     """Metaclass for filters that ensures class names are appropriate."""
 
@@ -129,8 +138,8 @@ class Filter(IDManagerMixin, metaclass=FilterMeta):
 
     def __gt__(self, other):
         if type(self) is not type(other):
-            self_type = self.short_name.lower()
-            other_type = other.short_name.lower()
+            self_type = _filter_type_name(self)
+            other_type = _filter_type_name(other)
             if self_type in _FILTER_TYPES and other_type in _FILTER_TYPES:
                 delta = _FILTER_TYPES.index(self_type) - \
                     _FILTER_TYPES.index(other_type)
@@ -2621,8 +2630,8 @@ class EnergyFunctionFilter(Filter):
 
     def __gt__(self, other):
         if type(self) is not type(other):
-            self_type = self.short_name.lower()
-            other_type = other.short_name.lower()
+            self_type = _filter_type_name(self)
+            other_type = _filter_type_name(other)
             if self_type in _FILTER_TYPES and other_type in _FILTER_TYPES:
                 delta = _FILTER_TYPES.index(self_type) - \
                     _FILTER_TYPES.index(other_type)
@@ -2634,8 +2643,8 @@ class EnergyFunctionFilter(Filter):
 
     def __lt__(self, other):
         if type(self) is not type(other):
-            self_type = self.short_name.lower()
-            other_type = other.short_name.lower()
+            self_type = _filter_type_name(self)
+            other_type = _filter_type_name(other)
             if self_type in _FILTER_TYPES and other_type in _FILTER_TYPES:
                 delta = _FILTER_TYPES.index(self_type) - \
                     _FILTER_TYPES.index(other_type)
