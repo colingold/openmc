@@ -13,9 +13,13 @@ def clean_ids():
     saved = {c: (c.next_id, set(c.used_ids)) for c in classes}
     openmc.reset_auto_ids()
     yield
+    # Restore in place: some classes share one used_ids set (e.g. Lattice
+    # and UniverseBase), so the set objects must not be replaced.
     for c, (next_id, used) in saved.items():
         c.next_id = next_id
-        c.used_ids = used
+        c.used_ids.clear()
+    for c, (next_id, used) in saved.items():
+        c.used_ids.update(used)
 
 
 def test_auto_ids_increment(clean_ids):
