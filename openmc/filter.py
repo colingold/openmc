@@ -129,10 +129,11 @@ class Filter(IDManagerMixin, metaclass=FilterMeta):
 
     def __gt__(self, other):
         if type(self) is not type(other):
-            if self.short_name in _FILTER_TYPES and \
-                    other.short_name in _FILTER_TYPES:
-                delta = _FILTER_TYPES.index(self.short_name) - \
-                    _FILTER_TYPES.index(other.short_name)
+            self_type = self.short_name.lower()
+            other_type = other.short_name.lower()
+            if self_type in _FILTER_TYPES and other_type in _FILTER_TYPES:
+                delta = _FILTER_TYPES.index(self_type) - \
+                    _FILTER_TYPES.index(other_type)
                 return delta > 0
             else:
                 return False
@@ -2620,10 +2621,11 @@ class EnergyFunctionFilter(Filter):
 
     def __gt__(self, other):
         if type(self) is not type(other):
-            if self.short_name in _FILTER_TYPES and \
-                    other.short_name in _FILTER_TYPES:
-                delta = _FILTER_TYPES.index(self.short_name) - \
-                    _FILTER_TYPES.index(other.short_name)
+            self_type = self.short_name.lower()
+            other_type = other.short_name.lower()
+            if self_type in _FILTER_TYPES and other_type in _FILTER_TYPES:
+                delta = _FILTER_TYPES.index(self_type) - \
+                    _FILTER_TYPES.index(other_type)
                 return delta > 0
             else:
                 return False
@@ -2632,10 +2634,11 @@ class EnergyFunctionFilter(Filter):
 
     def __lt__(self, other):
         if type(self) is not type(other):
-            if self.short_name in _FILTER_TYPES and \
-                    other.short_name in _FILTER_TYPES:
-                delta = _FILTER_TYPES.index(self.short_name) - \
-                    _FILTER_TYPES.index(other.short_name)
+            self_type = self.short_name.lower()
+            other_type = other.short_name.lower()
+            if self_type in _FILTER_TYPES and other_type in _FILTER_TYPES:
+                delta = _FILTER_TYPES.index(self_type) - \
+                    _FILTER_TYPES.index(other_type)
                 return delta < 0
             else:
                 return False

@@ -1,6 +1,5 @@
 """Unit tests for functional expansion filters (openmc/filter_expansion.py)."""
 import h5py
-import numpy as np
 import pytest
 
 import openmc

@@ -6,23 +6,43 @@ import numpy as np
 import openmc.checkvalue as cv
 
 
+def _values_equal(a, b):
+    """Compare two attribute values, handling NumPy arrays and containers
+    that may hold them."""
+    if a is b:
+        return True
+    if isinstance(a, np.ndarray) or isinstance(b, np.ndarray):
+        try:
+            return np.array_equal(a, b)
+        except (TypeError, ValueError):
+            return False
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        return type(a) is type(b) and len(a) == len(b) and \
+            all(_values_equal(x, y) for x, y in zip(a, b))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and \
+            all(_values_equal(a[k], b[k]) for k in a)
+    result = a == b
+    if isinstance(result, np.ndarray):
+        return bool(result.all())
+    return bool(result)
+
+
 class EqualityMixin:
     """A Class which provides a generic __eq__ method that can be inherited
     by downstream classes.
+
+    Two objects are considered equal if they are of the same type and all of
+    their instance attributes are equal.
     """
 
     def __eq__(self, other):
-        if isinstance(other, type(self)):
-            for key, value in self.__dict__.items():
-                if isinstance(value, np.ndarray):
-                    if not np.array_equal(value, other.__dict__.get(key)):
-                        return False
-                else:
-                    return value == other.__dict__.get(key)
-        else:
+        if not isinstance(other, type(self)):
             return False
-
-        return True
+        if self.__dict__.keys() != other.__dict__.keys():
+            return False
+        return all(_values_equal(value, other.__dict__[key])
+                   for key, value in self.__dict__.items())
 
 
 class IDWarning(UserWarning):
