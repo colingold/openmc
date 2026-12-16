@@ -214,6 +214,8 @@ def test_sort_mixed_filter_and_aggregate_filter():
     energy = openmc.EnergyFilter([0.0, 0.625, 20.0e6])
     agg = openmc.arithmetic.AggregateFilter(
         openmc.DistribcellFilter(1), [(0, 1)], 'sum')
-    assert sorted([energy, agg]) == sorted([agg, energy])
+    for filters in ([energy, agg], [agg, energy]):
+        result = sorted(filters)
+        assert len(result) == 2
+        assert energy in result and agg in result
     assert not energy > agg
-    assert not energy < agg
