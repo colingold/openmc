@@ -372,7 +372,11 @@ class LEQIIntegrator(Integrator):
             Concentrations at end of interval
         """
         if i == 0:
-            if self._i_res < 1:  # need at least previous transport solution
+            # LE/QI needs the reaction rates of the previous step, which are
+            # not available when there is no previous step or when they were
+            # not stored (or do not match the current chain) on restart
+            if self._i_res < 1 or not self._can_use_restart_data(
+                    self.operator.prev_res[-2], warn_mismatch=False):
                 self._prev_rates = bos_rates
                 return CELIIntegrator.__call__(
                     self, n_bos, bos_rates, dt, source_rate, i)
@@ -516,7 +520,11 @@ class SILEQIIntegrator(SIIntegrator):
             simulation
         """
         if i == 0:
-            if self._i_res < 1:
+            # LE/QI needs the reaction rates of the previous step, which are
+            # not available when there is no previous step or when they were
+            # not stored (or do not match the current chain) on restart
+            if self._i_res < 1 or not self._can_use_restart_data(
+                    self.operator.prev_res[-2], warn_mismatch=False):
                 self._prev_rates = bos_rates
                 # Perform CELI for initial steps
                 return SICELIIntegrator.__call__(
