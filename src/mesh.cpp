@@ -1451,8 +1451,7 @@ void StructuredMesh::raytrace_mesh(
       // A particle entering from outside the mesh along dimension k_max
       // crosses the upper face if it was above the mesh in that dimension and
       // the lower face otherwise
-      const bool entry_max_surface =
-        k_max >= 0 && ijk[k_max] > shape_[k_max];
+      const bool entry_max_surface = k_max >= 0 && ijk[k_max] > shape_[k_max];
 
       // Calculate the new cell index and update all distances to next
       // surfaces.
