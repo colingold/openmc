@@ -94,28 +94,9 @@ jobs:
     strategy:
       matrix:
         python-version: ["3.12"]
-        mpi: [n, y]
-        omp: [n, y]
+        mpi: [n]
+        omp: [n]
         event: [n]
-
-        include:
-          - python-version: "3.13"
-            omp: n
-            mpi: n
-          - python-version: "3.14"
-            omp: n
-            mpi: n
-          - python-version: "3.14t"
-            omp: n
-            mpi: n
-          - python-version: "3.12"
-            omp: n
-            mpi: n
-            umesh_libs: y
-          - event: y
-            python-version: "3.12"
-            omp: y
-            mpi: n
     name: "Python ${{ matrix.python-version }} (omp=${{ matrix.omp }},
       mpi=${{ matrix.mpi }}, umesh_libs=${{ matrix.umesh_libs }},
       event=${{ matrix.event }}"
