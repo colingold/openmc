@@ -52,6 +52,12 @@ extern vector<int64_t> work_index;
 
 extern int64_t
   simulation_tracks_completed; //!< Number of tracks completed on this rank
+extern int64_t
+  shared_bank_id_offset; //!< Particle ID offset for the shared secondary bank.
+                         //!< Unlike simulation_tracks_completed, this is
+                         //!< preserved by openmc_reset() and restored from
+                         //!< statepoints so random number streams are not
+                         //!< reused.
 
 } // namespace simulation
 

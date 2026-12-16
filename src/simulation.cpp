@@ -355,6 +355,7 @@ vector<double> k_generation;
 vector<int64_t> work_index;
 
 int64_t simulation_tracks_completed {0};
+int64_t shared_bank_id_offset {0};
 
 } // namespace simulation
 
@@ -793,7 +794,7 @@ int64_t compute_particle_id(int64_t index_source)
 {
   if (settings::use_shared_secondary_bank) {
     return simulation::work_index[mpi::rank] + index_source +
-           simulation::simulation_tracks_completed;
+           simulation::shared_bank_id_offset;
   } else {
     return simulation::work_index[mpi::rank] + index_source;
   }
@@ -1032,6 +1033,7 @@ void transport_history_based_shared_secondary()
   thread_banks.clear();
 
   simulation::simulation_tracks_completed += settings::n_particles;
+  simulation::shared_bank_id_offset += settings::n_particles;
 
   // Phase 2: Now that the secondary bank has been populated, enter loop over
   // all secondary generations
@@ -1095,6 +1097,7 @@ void transport_history_based_shared_secondary()
     thread_banks.clear();
     n_generation_depth++;
     simulation::simulation_tracks_completed += alive_secondary;
+    simulation::shared_bank_id_offset += alive_secondary;
   } // End of loop over secondary generations
 
   // Reset work so that fission bank etc works correctly
@@ -1163,6 +1166,7 @@ void transport_event_based_shared_secondary()
   }
 
   simulation::simulation_tracks_completed += settings::n_particles;
+  simulation::shared_bank_id_offset += settings::n_particles;
 
   // Phase 2: Now that the secondary bank has been populated, enter loop over
   // all secondary generations
@@ -1227,6 +1231,7 @@ void transport_event_based_shared_secondary()
     } // End of subiteration loop over secondary tracks
     n_generation_depth++;
     simulation::simulation_tracks_completed += alive_secondary;
+    simulation::shared_bank_id_offset += alive_secondary;
   } // End of loop over secondary generations
 
   // Reset work so that fission bank etc works correctly

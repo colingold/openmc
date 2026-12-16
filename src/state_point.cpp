@@ -120,6 +120,13 @@ extern "C" int openmc_statepoint_write(const char* filename, bool* write_source)
     // Write out current batch number
     write_dataset(file_id, "current_batch", simulation::current_batch);
 
+    // Write out the particle ID offset used to seed histories with the shared
+    // secondary bank so that a restarted run does not reuse random numbers
+    if (settings::use_shared_secondary_bank) {
+      write_dataset(
+        file_id, "shared_bank_id_offset", simulation::shared_bank_id_offset);
+    }
+
     // Indicate whether source bank is stored in statepoint
     write_attribute(file_id, "source_present", write_source_);
 
@@ -450,6 +457,13 @@ extern "C" int openmc_statepoint_load(const char* filename)
 
   // Read batch number to restart at
   read_dataset(file_id, "current_batch", simulation::restart_batch);
+
+  // Read the shared secondary bank particle ID offset, if present, so that
+  // histories after the restart get fresh random number streams
+  if (object_exists(file_id, "shared_bank_id_offset")) {
+    read_dataset(
+      file_id, "shared_bank_id_offset", simulation::shared_bank_id_offset);
+  }
 
   if (settings::restart_run &&
       simulation::restart_batch >= settings::n_max_batches) {

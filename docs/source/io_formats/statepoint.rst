@@ -31,6 +31,9 @@ The current version of the statepoint file format is 18.2.
            - **n_particles** (*int8_t*) -- Number of particles used per generation.
            - **n_batches** (*int*) -- Number of batches to simulate.
            - **current_batch** (*int*) -- The number of batches already simulated.
+           - **shared_bank_id_offset** (*int8_t*) -- Particle ID offset used to
+             seed histories when the shared secondary bank is enabled. Only
+             present when the shared secondary bank is used.
            - **n_inactive** (*int*) -- Number of inactive batches. Only present
              when `run_mode` is 'eigenvalue'.
            - **generations_per_batch** (*int*) -- Number of generations per
