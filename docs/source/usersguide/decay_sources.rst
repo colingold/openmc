@@ -275,3 +275,10 @@ relevant tallies. This can be done with the aid of the
 
     # Apply time correction factors
     tally = d1s.apply_time_correction(dose_tally, factors, time_index)
+
+To get corrected tallies for every time in the irradiation schedule at once,
+pass ``index=None``, which returns a list with one tally per time (a list of
+indices can be passed instead to select particular times)::
+
+    # Apply time correction factors for all times
+    tallies = d1s.apply_time_correction(dose_tally, factors, index=None)

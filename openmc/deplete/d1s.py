@@ -124,9 +124,9 @@ def time_correction_factors(
 def apply_time_correction(
         tally: openmc.Tally,
         time_correction_factors: dict[str, np.ndarray],
-        index: int = -1,
+        index: int | Sequence[int] | None = -1,
         sum_nuclides: bool = True
-) -> openmc.Tally:
+) -> openmc.Tally | list[openmc.Tally]:
     """Apply time correction factors to a tally.
 
     This function applies the time correction factors at the given index to a
@@ -140,19 +140,34 @@ def apply_time_correction(
         Tally to apply the time correction factors to
     time_correction_factors : dict
         Time correction factors as returned by :func:`time_correction_factors`
-    index : int, optional
+    index : int, sequence of int, or None, optional
         Index of the time of interest. If N timesteps are provided in
         :func:`time_correction_factors`, there are N + 1 times to select from.
-        The default is -1 which corresponds to the final time.
+        The default is -1 which corresponds to the final time. If a sequence
+        of indices is given, a list of tallies is returned, one per index. If
+        None, a list of tallies is returned for all N + 1 times.
+
+        .. versionchanged:: 0.15.4
+            Accepts a sequence of indices or None.
     sum_nuclides : bool
         Whether to sum over the parent nuclides
 
     Returns
     -------
-    openmc.Tally
-        Derived tally with time correction factors applied
+    openmc.Tally or list of openmc.Tally
+        Derived tally with time correction factors applied, or a list of such
+        tallies when `index` is a sequence or None
 
     """
+    # Handle multiple times by applying each one in turn
+    if index is None or isinstance(index, Sequence) or (
+            isinstance(index, np.ndarray) and index.ndim > 0):
+        if index is None:
+            n_times = len(next(iter(time_correction_factors.values())))
+            index = range(n_times)
+        return [apply_time_correction(tally, time_correction_factors,
+                                      int(i), sum_nuclides) for i in index]
+
     # Make sure the tally contains a ParentNuclideFilter
     for i_filter, filter in enumerate(tally.filters):
         if isinstance(filter, openmc.ParentNuclideFilter):

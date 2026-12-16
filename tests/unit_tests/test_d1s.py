@@ -204,3 +204,63 @@ def test_parent_nuclide_kept_by_photon_descendants(tmp_path, use_weight_windows)
 
     assert np.all(total > 0.0)
     assert by_nuclide.sum(axis=0).ravel() == pytest.approx(total, rel=1e-10)
+
+
+def _synthetic_d1s_tally():
+    """Tally with a ParentNuclideFilter and results set in memory."""
+    tally = openmc.Tally()
+    tally.filters = [openmc.ParentNuclideFilter(['Co60', 'Mn56'])]
+    tally.scores = ['flux']
+    tally._num_realizations = 4
+    tally._sum = np.array([4.0, 8.0]).reshape(2, 1, 1)
+    tally._sum_sq = np.array([5.0, 20.0]).reshape(2, 1, 1)
+    # Mark results as already read so that no statepoint file is opened
+    tally._sp_filename = 'unused.h5'
+    tally._results_read = True
+    return tally
+
+
+@pytest.mark.parametrize('sum_nuclides', [True, False])
+def test_apply_time_correction_multiple_indices(sum_nuclides):
+    tally = _synthetic_d1s_tally()
+    factors = {'Co60': np.array([1.0, 0.5, 0.25]),
+               'Mn56': np.array([1.0, 0.1, 0.0])}
+
+    # None returns one tally for every time
+    results = d1s.apply_time_correction(
+        tally, factors, index=None, sum_nuclides=sum_nuclides)
+    assert isinstance(results, list)
+    assert len(results) == 3
+
+    # Each entry matches applying that index on its own
+    for i, result in enumerate(results):
+        single = d1s.apply_time_correction(
+            tally, factors, index=i, sum_nuclides=sum_nuclides)
+        assert result.mean == pytest.approx(single.mean)
+        assert result.std_dev == pytest.approx(single.std_dev)
+
+    # Check values directly: mean is [1, 2] for (Co60, Mn56)
+    expected = np.array([1.0*1.0 + 2.0*1.0, 1.0*0.5 + 2.0*0.1, 0.25])
+    if sum_nuclides:
+        assert [r.mean.item() for r in results] == pytest.approx(expected)
+    else:
+        assert results[1].mean.ravel() == pytest.approx([0.5, 0.2])
+
+    # A sequence of indices selects those times, in order
+    results = d1s.apply_time_correction(
+        tally, factors, index=[2, 0], sum_nuclides=sum_nuclides)
+    assert len(results) == 2
+    assert results[0].mean.sum() == pytest.approx(expected[2])
+    assert results[1].mean.sum() == pytest.approx(expected[0])
+
+    # A NumPy array of indices works too, and an integer still gives a tally
+    results = d1s.apply_time_correction(
+        tally, factors, index=np.array([1]), sum_nuclides=sum_nuclides)
+    assert len(results) == 1
+    single = d1s.apply_time_correction(
+        tally, factors, index=np.int64(1), sum_nuclides=sum_nuclides)
+    assert isinstance(single, openmc.Tally)
+
+    # The original tally is not modified
+    assert tally.mean.ravel() == pytest.approx([1.0, 2.0])
+    assert len(tally.filters) == 1
