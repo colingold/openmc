@@ -1,0 +1,72 @@
+name: Regenerate regression references (temporary)
+
+# Temporary helper, never part of a PR: runs the regression tests with
+# --update on a scratch branch and uploads the changed reference files.
+on:
+  push:
+    branches:
+      - 'regen/**'
+
+env:
+  MPI_DIR: /usr
+  HDF5_ROOT: /usr
+  OMP_NUM_THREADS: 2
+
+jobs:
+  regen:
+    runs-on: ubuntu-22.04
+    env:
+      MPI: n
+      PHDF5: n
+      OMP: n
+      DAGMC: ''
+      XDG: ''
+      EVENT: ''
+      LIBMESH: ''
+      NPY_DISABLE_CPU_FEATURES: "AVX512F AVX512_SKX"
+      OPENBLAS_NUM_THREADS: 1
+    steps:
+      - uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: '3.31'
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Environment Variables
+        run: |
+          echo "OPENMC_CROSS_SECTIONS=$HOME/nndc_hdf5/cross_sections.xml" >> $GITHUB_ENV
+          echo "OPENMC_ENDF_DATA=$HOME/endf-b-vii.1" >> $GITHUB_ENV
+      - name: Apt dependencies
+        run: |
+          sudo apt -y update
+          sudo apt install -y libpng-dev libnetcdf-dev libpnetcdf-dev \
+                              libhdf5-serial-dev libeigen3-dev
+      - name: install
+        run: |
+          echo "$HOME/NJOY2016/build" >> $GITHUB_PATH
+          $GITHUB_WORKSPACE/tools/ci/gha-install.sh
+      - name: cache-xs
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/nndc_hdf5
+            ~/endf-b-vii.1
+          key: ${{ runner.os }}-build-xs-cache-${{ hashFiles(format('{0}/tools/ci/download-xs.sh', github.workspace)) }}
+      - name: before
+        run: $GITHUB_WORKSPACE/tools/ci/gha-before-script.sh
+      - name: regenerate
+        run: |
+          pytest -q --update $(cat regen-tests.txt) || true
+          git status --porcelain
+          mkdir -p updated
+          git diff --name-only -- 'tests/regression_tests/**/results_true.dat' \
+            'tests/regression_tests/**/inputs_true.dat' > updated/files.txt
+          cat updated/files.txt
+          tar -czf updated/refs.tar.gz -T updated/files.txt || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: updated-refs
+          path: updated/
