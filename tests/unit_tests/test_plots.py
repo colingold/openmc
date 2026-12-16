@@ -158,6 +158,44 @@ def test_from_geometry():
         assert plot.basis == basis
 
 
+
+def test_from_geometry_unbounded():
+    # Infinite in z, bounded in x and y with a box offset from the origin
+    box = openmc.model.RectangularPrism(
+        width=4., height=6., origin=(10., 20.), boundary_type='vacuum')
+    geom = openmc.Geometry([openmc.Cell(region=-box)])
+
+    # Bounded plane works as before
+    plot = openmc.SlicePlot.from_geometry(geom, 'xy', slice_coord=1.)
+    assert plot.origin == pytest.approx((10., 20., 1.))
+    assert plot.width == pytest.approx((4., 6.))
+
+    # Unbounded plane without a width gives a helpful error
+    with pytest.raises(ValueError, match='width'):
+        openmc.SlicePlot.from_geometry(geom, 'xz')
+
+    # With a width, the bounded direction is centered on the geometry and the
+    # unbounded one on zero
+    plot = openmc.SlicePlot.from_geometry(geom, 'xz', width=(8., 50.))
+    assert plot.origin == pytest.approx((10., 0., 0.))
+    assert plot.width == pytest.approx((8., 50.))
+    plot = openmc.SlicePlot.from_geometry(geom, 'yz', slice_coord=10.,
+                                          width=(12., 50.))
+    assert plot.origin == pytest.approx((10., 20., 0.))
+
+    # An explicit origin overrides the geometry center
+    plot = openmc.SlicePlot.from_geometry(
+        geom, 'xz', width=(8., 50.), origin=(1., 2.))
+    assert plot.origin == pytest.approx((1., 0., 2.))
+
+    # Bad widths and origins are rejected
+    with pytest.raises(ValueError):
+        openmc.SlicePlot.from_geometry(geom, 'xz', width=(8., -1.))
+    with pytest.raises(ValueError):
+        openmc.SlicePlot.from_geometry(geom, 'xz', width=(8., 1., 1.))
+    with pytest.raises(ValueError):
+        openmc.SlicePlot.from_geometry(geom, 'xy', origin=(0.,))
+
 def test_highlight_domains():
     plot = openmc.SlicePlot()
     plot.color_by = 'material'
