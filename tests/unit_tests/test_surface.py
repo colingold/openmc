@@ -3,6 +3,7 @@ from random import uniform, seed
 
 import numpy as np
 import math
+import warnings
 import openmc
 import openmc.lib
 import pytest
@@ -876,3 +877,33 @@ def test_normalize():
 
     p2 = openmc.YPlane(1.0)
     assert p1.normalize() == p2.normalize()
+
+
+@pytest.mark.parametrize("surf, rotation", [
+    (openmc.XPlane(x0=1.0), (10., 90., 30.)),
+    (openmc.Plane(a=1.0, b=2.0, d=3.0), (10., 90., 30.)),
+    (openmc.XCylinder(y0=0.5, r=1.0), (10., 90., 30.)),
+    (openmc.YCylinder(x0=2.0, r=1.0), (10., 90., 30.)),
+    (openmc.ZCone(x0=1.0, r2=1.0), (10., 90., 30.)),
+    (openmc.Sphere(r=1.0), (10., 90., 30.)),
+    (openmc.Cylinder(r=1.0), (10., 90., 30.)),
+    (openmc.XTorus(y0=1.0, a=2.0, b=1.0, c=1.0), (0., 90., 0.)),
+])
+def test_rotate_inplace(surf, rotation):
+    # rotate(inplace=True) must modify and return the same object, even when
+    # the rotation changes the surface type (e.g., XCylinder -> Cylinder)
+    surf.boundary_type = 'reflective'
+    surf_id = surf.id
+    pivot = (1., 2., 3.)
+    expected = surf.rotate(rotation, pivot=pivot)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter('error')
+        rotated = surf.rotate(rotation, pivot=pivot, inplace=True)
+
+    assert rotated is surf
+    assert surf.id == surf_id
+    assert surf.boundary_type == 'reflective'
+    assert type(surf) is type(expected)
+    for key in expected._coeff_keys:
+        assert getattr(surf, key) == pytest.approx(getattr(expected, key))
