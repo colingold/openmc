@@ -683,7 +683,7 @@ class AggregateFilter:
 
         # Repeat and tile bins as needed for DataFrame
         filter_bins = np.repeat(filter_bins, stride)
-        tile_factor = data_size / len(filter_bins)
+        tile_factor = data_size // len(filter_bins)
         filter_bins = np.tile(filter_bins, tile_factor)
 
         # Create DataFrame with aggregated bins

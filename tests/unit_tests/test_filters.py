@@ -219,6 +219,18 @@ def test_zernike_radial():
         assert getattr(new_f, attr) == getattr(f, attr)
 
 
+def test_expansion_filter_merge():
+    # Merging keeps the parameters other than the order
+    f = openmc.ZernikeFilter(2, x=1., y=2., r=3.)
+    merged = f.merge(openmc.ZernikeFilter(4, x=1., y=2., r=3.))
+    assert (merged.order, merged.x, merged.y, merged.r) == (4, 1., 2., 3.)
+    f = openmc.SpatialLegendreFilter(2, 'x', 0., 1.)
+    assert f.merge(openmc.SpatialLegendreFilter(4, 'x', 0., 1.)).order == 4
+
+    # Filters that differ in more than their order can't be merged
+    assert not f.can_merge(openmc.SpatialLegendreFilter(4, 'y', 0., 1.))
+
+
 def test_first_moment(run_in_tmpdir, box_model):
     plain_tally = openmc.Tally()
     plain_tally.scores = ['flux', 'scatter']

@@ -6,23 +6,27 @@ import numpy as np
 import openmc.checkvalue as cv
 
 
+def _equal(a, b):
+    """Compare two attribute values that may be or contain NumPy arrays"""
+    if isinstance(a, np.ndarray) or isinstance(b, np.ndarray):
+        return np.array_equal(a, b)
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        return len(a) == len(b) and all(map(_equal, a, b))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_equal(a[k], b[k]) for k in a)
+    return a == b
+
+
 class EqualityMixin:
     """A Class which provides a generic __eq__ method that can be inherited
     by downstream classes.
     """
 
     def __eq__(self, other):
-        if isinstance(other, type(self)):
-            for key, value in self.__dict__.items():
-                if isinstance(value, np.ndarray):
-                    if not np.array_equal(value, other.__dict__.get(key)):
-                        return False
-                else:
-                    return value == other.__dict__.get(key)
-        else:
+        if not isinstance(other, type(self)):
             return False
-
-        return True
+        return all(_equal(value, other.__dict__.get(key))
+                   for key, value in self.__dict__.items())
 
 
 class IDWarning(UserWarning):

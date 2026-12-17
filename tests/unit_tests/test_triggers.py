@@ -178,3 +178,9 @@ def test_trigger_he3_production(run_in_tmpdir):
 
     # Run model to verify that trigger works
     model.run()
+
+
+def test_trigger_scores_string():
+    trigger = openmc.Trigger('rel_err', 0.05)
+    with pytest.raises(TypeError):
+        trigger.scores = 'flux'

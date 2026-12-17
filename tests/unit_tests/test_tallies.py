@@ -508,3 +508,20 @@ def test_vov_stochastic(sphere_model, run_in_tmpdir):
     expected_vov[nonzero] = num[nonzero]/den[nonzero] - 1.0/n
 
     assert np.allclose(expected_vov, sp_tally.vov, rtol=1e-7, atol=0.0)
+
+
+def test_summation_dataframe():
+    # Sum over the bins of the last filter of a tally
+    tally = openmc.Tally()
+    tally.filters = [openmc.CellFilter([1, 2]),
+                     openmc.EnergyFilter([0., 1., 2.])]
+    tally.nuclides = ['total']
+    tally.scores = ['flux']
+    tally._mean = np.arange(1., 5.).reshape(4, 1, 1)
+    tally._std_dev = np.zeros((4, 1, 1))
+    tally._derived = True
+    summed = tally.summation(filter_type=openmc.EnergyFilter,
+                             filter_bins=[(0., 1.), (1., 2.)])
+    df = summed.get_pandas_dataframe()
+    assert list(df['cell']) == [1, 2]
+    assert list(df['mean']) == [3., 7.]
