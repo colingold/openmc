@@ -248,6 +248,14 @@ if(SUPPORTS_UNUSED_VARIABLE)
   list(APPEND cxxflags -Wunused-variable)
 endif()
 
+# OpenMC does not rely on symbol interposition. Disabling it lets GCC inline
+# functions with external linkage within the shared library.
+check_cxx_compiler_flag(-fno-semantic-interposition
+  SUPPORTS_NO_SEMANTIC_INTERPOSITION)
+if(SUPPORTS_NO_SEMANTIC_INTERPOSITION)
+  list(APPEND cxxflags -fno-semantic-interposition)
+endif()
+
 # When OPENMC_ENABLE_STRICT_FP is enabled, disable compiler optimizations that change
 # floating-point results relative to -O0, improving cross-platform and
 # cross-optimization-level reproducibility for regression testing:
