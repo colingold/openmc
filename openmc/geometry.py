@@ -483,9 +483,24 @@ class Geometry:
 
         return lattices
 
-    def get_all_surfaces(self) -> dict[int, openmc.Surface]:
+    def get_all_surfaces(
+        self, surface_type=None, boundary_type=None
+    ) -> dict[int, openmc.Surface]:
         """
         Return all surfaces used in the geometry
+
+        Parameters
+        ----------
+        surface_type : type, str, or iterable of type or str, optional
+            Only return surfaces of these types, given as surface classes
+            (e.g. :class:`openmc.ZPlane`, which also matches subclasses) or as
+            surface type names used in XML input (e.g. 'z-plane').
+
+            .. versionadded:: 0.16.1
+        boundary_type : str or iterable of str, optional
+            Only return surfaces with these boundary conditions, e.g. 'vacuum'.
+
+            .. versionadded:: 0.16.1
 
         Returns
         -------
@@ -494,11 +509,11 @@ class Geometry:
 
         """
         surfaces = {}
-
         for cell in self.get_all_cells().values():
             if cell.region is not None:
                 surfaces = cell.region.get_surfaces(surfaces)
-        return surfaces
+        return openmc.surface._filter_surfaces(
+            surfaces, surface_type, boundary_type)
 
     def _get_domains_by_name(self, name, case_sensitive, matching, domain_type) -> list:
         if not case_sensitive:

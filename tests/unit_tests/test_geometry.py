@@ -154,6 +154,58 @@ def test_get_all_surfaces(uo2):
     assert not surfs ^ set(planes)
 
 
+def test_get_all_surfaces_filtered():
+    zmin = openmc.ZPlane(-10.0, boundary_type='vacuum')
+    zmax = openmc.ZPlane(10.0, boundary_type='reflective')
+    xplane = openmc.XPlane(0.0)
+    cyl_in = openmc.ZCylinder(r=1.0)
+    cyl_out = openmc.ZCylinder(r=5.0, boundary_type='vacuum')
+    sph = openmc.Sphere(r=0.5)
+
+    inner = openmc.Universe(cells=[
+        openmc.Cell(region=-sph), openmc.Cell(region=+sph)])
+    geom = openmc.Geometry([
+        openmc.Cell(fill=inner, region=-cyl_in & +zmin & -zmax),
+        openmc.Cell(region=+cyl_in & -cyl_out & +zmin & -zmax & -xplane),
+        openmc.Cell(region=+cyl_in & -cyl_out & +zmin & -zmax & +xplane),
+    ])
+
+    def get(*args, **kwargs):
+        return set(geom.get_all_surfaces(*args, **kwargs).values())
+
+    assert get() == {zmin, zmax, xplane, cyl_in, cyl_out, sph}
+
+    # By class, by XML type name, and by several types
+    assert get(surface_type=openmc.ZPlane) == {zmin, zmax}
+    assert get(surface_type='z-plane') == {zmin, zmax}
+    assert get(surface_type=[openmc.ZCylinder, 'sphere']) == \
+        {cyl_in, cyl_out, sph}
+    assert get(surface_type=openmc.XCone) == set()
+
+    # By boundary condition
+    assert get(boundary_type='vacuum') == {zmin, cyl_out}
+    assert get(boundary_type=['vacuum', 'reflective']) == \
+        {zmin, zmax, cyl_out}
+    assert get(boundary_type='transmission') == {xplane, cyl_in, sph}
+
+    # Both filters at once
+    assert get(surface_type=openmc.ZPlane, boundary_type='vacuum') == {zmin}
+
+    # Universe.get_all_surfaces includes surfaces of nested universes
+    assert set(geom.root_universe.get_all_surfaces().values()) == get()
+    assert set(inner.get_all_surfaces().values()) == {sph}
+    assert set(inner.get_all_surfaces(boundary_type='vacuum').values()) == \
+        set()
+
+    # Invalid filters fail fast
+    with pytest.raises(ValueError):
+        geom.get_all_surfaces(surface_type='zplane')
+    with pytest.raises(TypeError):
+        geom.get_all_surfaces(surface_type=openmc.Cell)
+    with pytest.raises(ValueError):
+        geom.get_all_surfaces(boundary_type='open')
+
+
 def test_get_by_name():
     m1 = openmc.Material(name='zircaloy')
     m1.add_element('Zr', 1.0)
