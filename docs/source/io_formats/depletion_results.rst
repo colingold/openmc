@@ -4,7 +4,7 @@
 Depletion Results File Format
 =============================
 
-The current version of the depletion results file format is 1.3.
+The current version of the depletion results file format is 1.4.
 
 **/**
 
@@ -25,7 +25,8 @@ The current version of the depletion results file format is 1.3.
            - **time** (*double[][2]*) -- Time in [s] at beginning/end of each
              step.
            - **source_rate** (*double[]*) -- Power in [W] or source rate in
-             [neutron/sec] for each timestep.
+             [neutron/sec] for each timestep. Its **units** attribute
+             (*char[]*), when present, is "W" or "neutron/s".
            - **depletion time** (*double[]*) -- Average process time in [s]
              spent depleting a material across all burnable materials and,
              if applicable, MPI processes.

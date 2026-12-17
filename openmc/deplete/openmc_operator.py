@@ -90,6 +90,11 @@ class OpenMCOperator(TransportOperator):
     prev_res : Results or None
         Results from a previous depletion calculation. ``None`` if no
         results are to be used.
+    source_rate_units : str
+        Units of the source rate passed to the operator: ``"W"`` or
+        ``"neutron/s"``, depending on the normalization mode.
+
+        .. versionadded:: 0.16.1
 
     """
 
@@ -328,6 +333,10 @@ class OpenMCOperator(TransportOperator):
                 atom_per_cc = atom_per_bcm * 1.0e24
 
             self.number.set_atom_density(mat_id, nuclide, atom_per_cc)
+
+    @property
+    def source_rate_units(self) -> str | None:
+        return self._normalization_helper.units
 
     @abstractmethod
     def _get_helper_classes(self, helper_kwargs):

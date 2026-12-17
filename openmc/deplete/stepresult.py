@@ -17,7 +17,7 @@ from openmc.mpi import MPI, comm
 
 from .reaction_rates import ReactionRates
 
-VERSION_RESULTS = (1, 3)
+VERSION_RESULTS = (1, 4)
 
 
 __all__ = ["StepResult"]
@@ -37,6 +37,10 @@ class StepResult:
         Time at beginning, end of step, in seconds.
     source_rate : float
         Source rate during timestep in [W] or [neutron/sec]
+    source_rate_units : str or None
+        Units of ``source_rate``, or ``None`` if not known.
+
+        .. versionadded:: 0.16.1
     n_mat : int
         Number of mats.
     n_nuc : int
@@ -66,6 +70,7 @@ class StepResult:
         self.k = None
         self.time = None
         self.source_rate = None
+        self.source_rate_units = None
         self.rates = None
         self.volume = None
         self.proc_time = None
@@ -191,8 +196,9 @@ class StepResult:
         new.index_mat = {mat: idx for (idx, mat) in enumerate(local_materials)}
 
         # Direct transfer
-        direct_attrs = ("time", "k", "source_rate", "index_nuc",
-                        "mat_to_hdf5_ind", "mat_to_name", "proc_time")
+        direct_attrs = ("time", "k", "source_rate", "source_rate_units",
+                        "index_nuc", "mat_to_hdf5_ind", "mat_to_name",
+                        "proc_time")
         for attr in direct_attrs:
             setattr(new, attr, getattr(self, attr))
         # Get applicable slice of data
@@ -364,8 +370,10 @@ class StepResult:
 
         handle.create_dataset("time", (1, 2), maxshape=(None, 2), dtype='float64')
 
-        handle.create_dataset("source_rate", (1,), maxshape=(None,),
-                              dtype='float64')
+        source_rate_dset = handle.create_dataset(
+            "source_rate", (1,), maxshape=(None,), dtype='float64')
+        if self.source_rate_units is not None:
+            source_rate_dset.attrs["units"] = np.bytes_(self.source_rate_units)
 
         handle.create_dataset(
             "depletion time", (1,), maxshape=(None,),
@@ -506,6 +514,9 @@ class StepResult:
             results.k = eigenvalues_dset[step, :]
             results.source_rate = source_rate_dset[step]
 
+        if "units" in source_rate_dset.attrs:
+            results.source_rate_units = source_rate_dset.attrs["units"].decode()
+
         results.time = time_dset[step, :]
 
         if "depletion time" in handle:
@@ -622,6 +633,7 @@ class StepResult:
         results.rates = op_results.rates
         results.time = t
         results.source_rate = source_rate
+        results.source_rate_units = op.source_rate_units
         results.proc_time = proc_time
         if results.proc_time is not None:
             results.proc_time = comm.reduce(proc_time, op=MPI.SUM)
