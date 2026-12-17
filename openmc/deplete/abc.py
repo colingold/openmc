@@ -145,6 +145,11 @@ class TransportOperator(ABC):
         results are to be used.
     chain : openmc.deplete.Chain
         The depletion chain information necessary to form matrices and tallies.
+    source_rate_units : str or None
+        Units of the source rate passed to the operator, or ``None`` if not
+        known.
+
+        .. versionadded:: 0.16.1
 
     """
     def __init__(self, chain_file=None, fission_q=None, prev_results=None):
@@ -184,6 +189,10 @@ class TransportOperator(ABC):
     @output_dir.setter
     def output_dir(self, output_dir):
         self._output_dir = Path(output_dir)
+
+    @property
+    def source_rate_units(self) -> str | None:
+        return None
 
     @abstractmethod
     def initial_condition(self):
@@ -331,8 +340,15 @@ class NormalizationHelper(ABC):
     nuclides : list of str
         All nuclides with desired reaction rates. Ordered to be
         consistent with :class:`openmc.deplete.abc.TransportOperator`
+    units : str or None
+        Units of the source rate passed to :meth:`factor`, or ``None`` if not
+        known.
+
+        .. versionadded:: 0.16.1
 
     """
+
+    units = None
 
     def __init__(self):
         self._nuclides = None
@@ -649,6 +665,17 @@ class Integrator(ABC):
         self.operator = operator
         self.chain = operator.chain
 
+        # Rates from previous results are rescaled by the ratio of source
+        # rates, which is only meaningful if both are in the same units
+        if operator.prev_res is not None:
+            prev_units = operator.prev_res[-1].source_rate_units
+            units = operator.source_rate_units
+            if None not in (prev_units, units) and prev_units != units:
+                raise ValueError(
+                    f"Previous results have source rates in [{prev_units}] "
+                    f"but the operator expects source rates in [{units}]. "
+                    "Use the same normalization mode as the previous run.")
+
         # Determine source rate and normalize units to W in using power
         if power is not None:
             source_rates = power
@@ -932,10 +959,13 @@ class Integrator(ABC):
         with change_directory(self.operator.output_dir):
             n = self.operator.initial_condition()
             t, self._i_res = self._get_start_data()
+            units = self.operator.source_rate_units
+            units = f" {units}" if units else ""
 
             for i, (dt, source_rate) in enumerate(self):
                 if output and comm.rank == 0:
-                    print(f"[openmc.deplete] t={t} s, dt={dt} s, source={source_rate}")
+                    print(f"[openmc.deplete] t={t} s, dt={dt} s, "
+                          f"source={source_rate}{units}")
 
                 # Get beginning-of-step data from operator or restart results
                 n, res, keff_search_root = self._get_bos_data(i, source_rate, n)
@@ -1392,11 +1422,13 @@ class SIIntegrator(Integrator):
         with change_directory(self.operator.output_dir):
             n = self.operator.initial_condition()
             t, self._i_res = self._get_start_data()
+            units = self.operator.source_rate_units
+            units = f" {units}" if units else ""
 
             res_end = None  # Will be set in first iteration
             for i, (dt, p) in enumerate(self):
                 if output:
-                    print(f"[openmc.deplete] t={t} s, dt={dt} s, source={p}")
+                    print(f"[openmc.deplete] t={t} s, dt={dt} s, source={p}{units}")
 
                 if i == 0:
                     if self.operator.prev_res is None:

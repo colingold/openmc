@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 
 from openmc import Material
-from openmc.deplete import IndependentOperator, MicroXS, Chain
+from openmc.deplete import (
+    IndependentOperator, MicroXS, Chain, PredictorIntegrator, Results)
 
 CHAIN_PATH = Path(__file__).parents[1] / "chain_simple.xml"
 ONE_GROUP_XS = Path(__file__).parents[1] / "micro_xs_simple.csv"
@@ -53,3 +54,32 @@ def test_error_handling():
     micros = [micro_xs]
     with pytest.raises(ValueError, match=r"The length of fluxes \(2\)"):
         IndependentOperator(materials, fluxes, micros, CHAIN_PATH)
+
+
+def test_source_rate_units(run_in_tmpdir, capsys):
+    fuel = Material()
+    fuel.add_nuclide('U235', 1.0)
+    fuel.add_nuclide('U238', 20.0)
+    fuel.set_density('atom/b-cm', 0.02)
+    fuel.depletable = True
+    fuel.volume = 1.0
+    micro_xs = MicroXS.from_csv(ONE_GROUP_XS)
+
+    def make_operator(normalization_mode, prev_results=None):
+        return IndependentOperator(
+            [fuel], [1.0], [micro_xs], CHAIN_PATH,
+            normalization_mode=normalization_mode, prev_results=prev_results)
+
+    # Units are shown in the log and stored in the results file
+    op = make_operator('fission-q')
+    assert op.source_rate_units == 'W'
+    PredictorIntegrator(op, [1.0], power=100.0).integrate()
+    assert 'source=100.0 W' in capsys.readouterr().out
+    results = Results('depletion_results.h5')
+    assert results[0].source_rate_units == 'W'
+
+    # Restarting with source rates in other units is refused
+    op = make_operator('source-rate', prev_results=results)
+    assert op.source_rate_units == 'neutron/s'
+    with pytest.raises(ValueError, match=r'\[W\]'):
+        PredictorIntegrator(op, [1.0], source_rates=1e10)

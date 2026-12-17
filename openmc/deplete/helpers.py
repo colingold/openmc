@@ -410,6 +410,8 @@ class FluxCollapseHelper(ReactionRateHelper):
 class EnergyNormalizationHelper(NormalizationHelper):
     """Compute energy-based normalization."""
 
+    units = "W"
+
     def reset(self):
         """Reset energy produced prior to unpacking tallies"""
         self._energy = 0.0
@@ -544,6 +546,8 @@ class EnergyScoreHelper(EnergyNormalizationHelper):
 
 
 class SourceRateHelper(NormalizationHelper):
+    units = "neutron/s"
+
     def prepare(self, *args, **kwargs):
         pass
 

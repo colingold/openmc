@@ -46,6 +46,7 @@ def test_results_save(run_in_tmpdir):
 
     # Avoid DummyOperator thinking it's doing a restart calculation
     op.prev_res = None
+    op.source_rate_units = "W"
 
     vol_dict = {}
     full_burn_list = []
@@ -121,6 +122,7 @@ def test_results_save(run_in_tmpdir):
 
     np.testing.assert_array_equal(res[1].k, eigvl2)
     np.testing.assert_array_equal(res[1].time, t2)
+    assert res[0].source_rate_units == "W"
 
 
 def test_results_save_without_rates(run_in_tmpdir):
@@ -128,6 +130,7 @@ def test_results_save_without_rates(run_in_tmpdir):
 
     op = MagicMock()
     op.prev_res = None
+    op.source_rate_units = "W"
     vol_dict = {"0": 1.0}
     nuc_list = ["na"]
     burn_list = ["0"]
