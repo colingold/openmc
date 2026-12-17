@@ -885,8 +885,7 @@ class SlicePlot(PlotBase):
         return string
 
     @classmethod
-    def from_geometry(cls, geometry, basis='xy', slice_coord=0., width=None,
-                      origin=None):
+    def from_geometry(cls, geometry, basis='xy', slice_coord=0., width=None):
         """Return plot that encompasses a geometry.
 
         Parameters
@@ -900,31 +899,16 @@ class SlicePlot(PlotBase):
             the basis is 'xy', this would indicate the z value used in the
             origin.
         width : iterable of float, optional
-            Width of the plot along the two basis directions in [cm]. Use this
-            when the geometry is not bounded in the plot plane. If not given,
-            the width of the geometry's bounding box is used.
+            Width of the plot in the two basis directions in [cm]. Defaults to
+            the width of the geometry's bounding box. It must be given when the
+            geometry is unbounded in the plot plane, in which case the plot is
+            centered at zero along unbounded directions.
 
-            .. versionadded:: 0.15.4
-        origin : iterable of float, optional
-            Center of the plot along the two basis directions in [cm]. If not
-            given, the center of the geometry's bounding box is used, or zero
-            along a direction in which the geometry is unbounded.
-
-            .. versionadded:: 0.15.4
+            .. versionadded:: 0.16.1
 
         """
         cv.check_type('geometry', geometry, openmc.Geometry)
         cv.check_value('basis', basis, _BASES)
-        if width is not None:
-            cv.check_type('plot width', width, Iterable, Real)
-            cv.check_length('plot width', width, 2)
-            width = np.asarray(width, dtype=float)
-            if np.any(width <= 0.0):
-                raise ValueError('Plot width must be positive.')
-        if origin is not None:
-            cv.check_type('plot origin', origin, Iterable, Real)
-            cv.check_length('plot origin', origin, 2)
-            origin = np.asarray(origin, dtype=float)
 
         # Decide which axes to keep
         if basis == 'xy':
@@ -941,23 +925,20 @@ class SlicePlot(PlotBase):
         lower_left, upper_right = geometry.bounding_box
         lower_left = lower_left[np.array(pick_index)]
         upper_right = upper_right[np.array(pick_index)]
-        bounded = ~(np.isinf(lower_left) | np.isinf(upper_right))
 
+        bounded = np.isfinite(lower_left) & np.isfinite(upper_right)
         if width is None:
-            if not np.all(bounded):
-                raise ValueError(
-                    'The geometry does not appear to be bounded in the '
-                    f'{basis} plane. Pass the width argument to set the '
-                    'extent of the plot.')
+            if not bounded.all():
+                raise ValueError('The geometry does not appear to be bounded '
+                                 f'in the {basis} plane. Specify a width.')
             width = upper_right - lower_left
 
-        if origin is None:
-            with np.errstate(invalid='ignore'):
-                center = (lower_left + upper_right)/2
-            origin = np.where(bounded, center, 0.0)
+        # Center the plot at zero along unbounded directions
+        lower_left[~bounded] = upper_right[~bounded] = 0.0
 
         plot = cls()
-        plot.origin = np.insert(origin, slice_index, slice_coord)
+        plot.origin = np.insert((lower_left + upper_right)/2,
+                                slice_index, slice_coord)
         plot.width = width
         plot.basis = basis
         return plot
