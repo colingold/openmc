@@ -701,6 +701,12 @@ void Tally::set_scores(const vector<std::string>& scores)
       if (sc == SCORE_PULSE_HEIGHT)
         fatal_error(
           "Pulse-height tallies are not supported in multi-group mode.");
+      // These scores have no multigroup data and would silently be zero
+      if (sc == SCORE_FISS_Q_PROMPT || sc == SCORE_FISS_Q_RECOV ||
+          sc == SCORE_IFP_TIME_NUM || sc == SCORE_IFP_BETA_NUM ||
+          sc == SCORE_IFP_DENOM)
+        fatal_error(
+          "Cannot tally " + reaction_name(sc) + " in multi-group mode");
     }
   }
 
