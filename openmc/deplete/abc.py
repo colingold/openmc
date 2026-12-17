@@ -824,51 +824,15 @@ class Integrator(ABC):
         self.operator.write_bos_data(step_index + self._i_res)
         return x, res
 
-    def _can_use_restart_data(self, res=None, warn_mismatch=True):
-        """Whether a previous result (by default the last one) can be used
-        directly when restarting a depletion run.
-
-        Reaction rates are only stored in the previous results when they were
-        written with ``write_rates=True``; otherwise they must be recomputed.
-        Concentrations and reaction rates in the previous results are indexed
-        by the nuclides and reactions of the depletion chain used to produce
-        them. If the operator now uses a different chain, they cannot be used
-        directly and the beginning of step data must be recomputed.
-        """
-        if self.operator.prev_res is None:
-            return False
-        if res is None:
-            res = self.operator.prev_res[-1]
-
-        # Reaction rates are only stored when integrate() is called with
-        # write_rates=True. Without them, they have to be recomputed.
-        if not res.rates.index_rx:
-            return False
-
-        def index(names):
-            return {name: i for i, name in enumerate(names)}
-
-        number = getattr(self.operator, 'number', None)
-        if number is not None and \
-                dict(res.index_nuc) != index(number.burnable_nuclides):
-            mismatch = 'nuclides'
-        elif hasattr(self.chain, 'reactions') and \
-                dict(res.rates.index_rx) != index(self.chain.reactions):
-            mismatch = 'reactions'
-        else:
-            rates = getattr(self.operator, 'reaction_rates', None)
-            if rates is not None and \
-                    dict(res.rates.index_nuc) != dict(rates.index_nuc):
-                mismatch = 'nuclides with reaction rates'
-            else:
-                return True
-
-        if warn_mismatch:
-            warn(f"The {mismatch} in the previous depletion results do not match "
-                 "those of the current depletion chain. Beginning of step "
-                 "reaction rates will be recomputed with a transport solve "
-                 "instead of being read from the previous results.")
-        return False
+    def _can_restart_from(self, res):
+        """Whether concentrations and reaction rates of a previous result can
+        be reused, which needs the rates to have been written and the same
+        nuclides and reactions as the current depletion chain."""
+        nuc_list = self.operator.get_results_info()[1]
+        rates = self.operator.reaction_rates
+        return (res.index_nuc == {nuc: i for i, nuc in enumerate(nuc_list)}
+                and res.rates.index_nuc == rates.index_nuc
+                and res.rates.index_rx == rates.index_rx)
 
     def _get_bos_data_from_restart(self, source_rate, bos_conc):
         """Get beginning of step concentrations, reaction rates from restart"""
@@ -928,7 +892,9 @@ class Integrator(ABC):
 
     def _get_bos_data(self, step_index, source_rate, bos_conc):
         """Get beginning-of-step concentrations, rates, and control state."""
-        if step_index > 0 or not self._can_use_restart_data():
+        prev_res = self.operator.prev_res
+        if (step_index > 0 or prev_res is None
+                or not self._can_restart_from(prev_res[-1])):
             if self._keff_search_control is not None and source_rate != 0.0:
                 keff_search_root = self._keff_search_control.run(bos_conc)
             else:
@@ -1445,7 +1411,9 @@ class SIIntegrator(Integrator):
                     print(f"[openmc.deplete] t={t} s, dt={dt} s, source={p}")
 
                 if i == 0:
-                    if not self._can_use_restart_data():
+                    prev_res = self.operator.prev_res
+                    if (prev_res is None
+                            or not self._can_restart_from(prev_res[-1])):
                         n, res = self._get_bos_data_from_operator(i, p, n)
                     else:
                         n, res = self._get_bos_data_from_restart(p, n)

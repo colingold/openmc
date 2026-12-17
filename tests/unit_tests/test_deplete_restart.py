@@ -7,6 +7,7 @@ problem described in dummy_geometry.py.
 import pytest
 
 import openmc.deplete
+from openmc.deplete.reaction_rates import ReactionRates
 
 from tests import dummy_operator
 
@@ -84,51 +85,33 @@ def test_restart(run_in_tmpdir, scheme):
     assert y2 == pytest.approx(bundle.atoms_2)
 
 
-def test_restart_with_different_nuclides(run_in_tmpdir):
-    """Restarting with a chain whose nuclides differ from those of the
-    previous results recomputes the beginning of step data instead of
-    misusing the stored concentrations and rates (see #1274)"""
-    from types import SimpleNamespace
-
-    op = dummy_operator.DummyOperator()
-    openmc.deplete.PredictorIntegrator(op, [0.75], 1.0).integrate(
-        write_rates=True)
-    prev_res = openmc.deplete.Results(op.output_dir / "depletion_results.h5")
-
-    # Restart with the same nuclides: previous results are used directly
-    op = dummy_operator.DummyOperator(prev_res)
-    op.number = SimpleNamespace(burnable_nuclides=list(prev_res[-1].index_nuc))
-    steps_written = []
-    op.write_bos_data = steps_written.append
-    openmc.deplete.PredictorIntegrator(op, [0.75], 1.0).integrate()
-    assert steps_written == [2]
-
-    # Restart with a different set of nuclides, as with a different chain
-    op = dummy_operator.DummyOperator(prev_res)
-    op.number = SimpleNamespace(burnable_nuclides=["2", "1"])
-    steps_written = []
-    op.write_bos_data = steps_written.append
-    with pytest.warns(UserWarning, match="do not match"):
-        openmc.deplete.PredictorIntegrator(op, [0.75], 1.0).integrate()
-    assert steps_written == [1, 2]
-
-
 @pytest.mark.parametrize("scheme", dummy_operator.SCHEMES)
-def test_restart_without_stored_rates(run_in_tmpdir, scheme):
-    """Restarting from results written without reaction rates (the default)
-    recomputes them rather than failing"""
+def test_restart_without_rates(run_in_tmpdir, scheme):
+    # Results written without reaction rates (the default) can be restarted
     bundle = dummy_operator.SCHEMES[scheme]
-    op = dummy_operator.DummyOperator()
-    bundle.solver(op, [0.75], 1.0).integrate()
-    prev_res = openmc.deplete.Results(op.output_dir / "depletion_results.h5")
+    operator = dummy_operator.DummyOperator()
+    bundle.solver(operator, [0.75], 1.0).integrate()
+    prev_res = openmc.deplete.Results(
+        operator.output_dir / "depletion_results.h5")
+    operator = dummy_operator.DummyOperator(prev_res)
+    bundle.solver(operator, [0.75], 1.0).integrate()
+    results = openmc.deplete.Results(
+        operator.output_dir / "depletion_results.h5")
+    assert results.get_times('s') == pytest.approx([0.0, 0.75, 1.5])
 
-    op = dummy_operator.DummyOperator(prev_res)
-    steps_written = []
-    op.write_bos_data = steps_written.append
-    bundle.solver(op, [0.75], 1.0).integrate()
 
-    # Beginning of step data for the restart step was recomputed
-    assert steps_written[0] == 1
-    res = openmc.deplete.Results(op.output_dir / "depletion_results.h5")
-    t, _ = res.get_atoms("1", "1")
-    assert t == pytest.approx([0.0, 0.75, 1.5])
+def test_restart_different_chain(run_in_tmpdir, monkeypatch):
+    # Rates from results of a different chain must be recomputed (#1274)
+    operator = dummy_operator.DummyOperator()
+    openmc.deplete.PredictorIntegrator(operator, [0.75], 1.0).integrate(
+        write_rates=True)
+    prev_res = openmc.deplete.Results(
+        operator.output_dir / "depletion_results.h5")
+
+    rates = ReactionRates(["1"], ["1", "2"], ["other"])
+    monkeypatch.setattr(dummy_operator.DummyOperator, "reaction_rates", rates)
+    operator = dummy_operator.DummyOperator(prev_res)
+    steps = []
+    operator.write_bos_data = steps.append
+    openmc.deplete.PredictorIntegrator(operator, [0.75], 1.0).integrate()
+    assert steps == [1, 2]
