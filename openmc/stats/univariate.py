@@ -264,10 +264,15 @@ class Discrete(Univariate):
 
     Parameters
     ----------
-    x : Iterable of float
+    x : float or Iterable of float
         Values of the random variable
-    p : Iterable of float
-        Discrete probability for each value
+    p : float or Iterable of float, optional
+        Discrete probability for each value. If not given, every value is
+        equally probable.
+
+        .. versionchanged:: 0.16.1
+            Made optional
+
     bias : Iterable of float, optional
         Alternative discrete probabilities for biased sampling. Defaults to
         None for unbiased sampling.
@@ -286,8 +291,10 @@ class Discrete(Univariate):
 
     """
 
-    def __init__(self, x, p, bias=None):
+    def __init__(self, x, p=None, bias=None):
         self.x = x
+        if p is None:
+            p = np.full(len(self.x), 1.0 / len(self.x))
         self.p = p
         super().__init__(bias)
 
