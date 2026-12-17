@@ -1647,6 +1647,82 @@ class Tally(IDManagerMixin):
 
         return tally
 
+    @classmethod
+    def from_hdf5(cls, group, meshes=None, derivatives=None):
+        """Create a tally from an HDF5 group in a statepoint file
+
+        The returned tally reads its results lazily from the file that
+        ``group`` belongs to, the same way tallies obtained through
+        :attr:`openmc.StatePoint.tallies` do.
+
+        .. versionadded:: 0.16.1
+
+        Parameters
+        ----------
+        group : h5py.Group
+            Group for a single tally, e.g. ``tallies/tally 1``
+        meshes : dict, optional
+            Dictionary mapping mesh IDs to :class:`openmc.MeshBase` instances,
+            used to resolve mesh filters. If not given, meshes are read from
+            the ``tallies/meshes`` group of the same file as needed.
+        derivatives : dict, optional
+            Dictionary mapping derivative IDs to
+            :class:`openmc.TallyDerivative` instances. If not given and the
+            tally has a derivative, it is read from the
+            ``tallies/derivatives`` group of the same file.
+
+        Returns
+        -------
+        openmc.Tally
+            Tally object
+
+        """
+        f = group.file
+
+        # Create Tally object and assign basic properties
+        tally = cls(int(group.name.split(' ')[-1]))
+        tally._sp_filename = Path(f.filename)
+        tally.name = group['name'][()].decode() if 'name' in group else ''
+
+        if 'multiply_density' in group.attrs:
+            tally.multiply_density = group.attrs['multiply_density'].item() > 0
+
+        if 'higher_moments' in group.attrs:
+            tally.higher_moments = bool(group.attrs['higher_moments'][()])
+
+        tally.estimator = group['estimator'][()].decode()
+        tally.num_realizations = group['n_realizations'][()]
+
+        # Read derivative information
+        if 'derivative' in group:
+            deriv_id = int(group['derivative'][()])
+            if derivatives is not None:
+                tally.derivative = derivatives[deriv_id]
+            else:
+                deriv_group = f[f'tallies/derivatives/derivative {deriv_id}']
+                tally.derivative = openmc.TallyDerivative.from_hdf5(deriv_group)
+
+        # Read all filters
+        if group['n_filters'][()] > 0:
+            if meshes is None:
+                meshes = {}
+                if 'tallies/meshes' in f:
+                    for mesh_group in f['tallies/meshes'].values():
+                        mesh = MeshBase.from_hdf5(mesh_group)
+                        meshes[mesh.id] = mesh
+            filters_group = f['tallies/filters']
+            for filter_id in group['filters'][()]:
+                filter_group = filters_group[f'filter {filter_id}']
+                tally.filters.append(
+                    openmc.Filter.from_hdf5(filter_group, meshes=meshes))
+
+        # Read nuclide and score bins
+        tally.nuclides = [name.decode().strip()
+                          for name in group['nuclides'][()]]
+        tally.scores = [score.decode() for score in group['score_bins'][()]]
+
+        return tally
+
     def contains_filter(self, filter_type):
         """Looks for a filter in the tally that matches a specified type
 

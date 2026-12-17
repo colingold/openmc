@@ -128,3 +128,29 @@ class TallyDerivative(EqualityMixin, IDManagerMixin):
         material = int(get_text(elem, "material"))
         nuclide = get_text(elem, "nuclide") if variable == "nuclide_density" else None
         return cls(derivative_id, variable, material, nuclide)
+
+    @classmethod
+    def from_hdf5(cls, group):
+        """Create tally derivative from an HDF5 group
+
+        .. versionadded:: 0.16.1
+
+        Parameters
+        ----------
+        group : h5py.Group
+            Group in a statepoint file, e.g.
+            ``tallies/derivatives/derivative 1``
+
+        Returns
+        -------
+        openmc.TallyDerivative
+            Tally derivative object
+
+        """
+        derivative_id = int(group.name.split(' ')[-1])
+        variable = group['independent variable'][()].decode()
+        material = int(group['material'][()])
+        nuclide = None
+        if variable == 'nuclide_density':
+            nuclide = group['nuclide'][()].decode()
+        return cls(derivative_id, variable, material, nuclide)

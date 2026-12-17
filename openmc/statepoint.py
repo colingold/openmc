@@ -7,7 +7,6 @@ import warnings
 
 import h5py
 import numpy as np
-from pathlib import Path
 from uncertainties import ufloat
 from uncertainties.unumpy import uarray
 
@@ -425,50 +424,9 @@ class StatePoint:
                     if group.attrs.get("internal"):
                         continue
 
-                    # Create Tally object and assign basic properties
-                    tally = openmc.Tally(tally_id)
-                    tally._sp_filename = Path(self._f.filename)
-                    tally.name = group['name'][()].decode() if 'name' in group else ''
-
-                    # Check if tally has multiply_density attribute
-                    if "multiply_density" in group.attrs:
-                        tally.multiply_density = group.attrs["multiply_density"].item() > 0
-
-                    # Check if tally has higher_moments attribute
-                    if 'higher_moments' in group.attrs:
-                        tally.higher_moments = bool(group.attrs['higher_moments'][()])
-
-                    # Read the number of realizations
-                    n_realizations = group['n_realizations'][()]
-
-                    tally.estimator = group['estimator'][()].decode()
-                    tally.num_realizations = n_realizations
-
-                    # Read derivative information.
-                    if 'derivative' in group:
-                        deriv_id = group['derivative'][()]
-                        tally.derivative = self.tally_derivatives[deriv_id]
-
-                    # Read all filters
-                    n_filters = group['n_filters'][()]
-                    if n_filters > 0:
-                        filter_ids = group['filters'][()]
-                        filters_group = self._f['tallies/filters']
-                        for filter_id in filter_ids:
-                            filter_group = filters_group[f'filter {filter_id}']
-                            new_filter = openmc.Filter.from_hdf5(
-                                filter_group, meshes=self.meshes)
-                            tally.filters.append(new_filter)
-
-                    # Read nuclide bins
-                    nuclide_names = group['nuclides'][()]
-
-                    # Add all nuclides to the Tally
-                    tally.nuclides = [name.decode().strip() for name in nuclide_names]
-
-                    # Add the scores to the Tally
-                    scores = group['score_bins'][()]
-                    tally.scores = [score.decode() for score in scores]
+                    tally = openmc.Tally.from_hdf5(
+                        group, meshes=self.meshes,
+                        derivatives=self.tally_derivatives)
 
                     # Add Tally to the global dictionary of all Tallies
                     tally.sparse = self.sparse
@@ -494,15 +452,7 @@ class StatePoint:
                 # Create each derivative object and add it to the dictionary.
                 for d_id in deriv_ids:
                     group = self._f[f'tallies/derivatives/derivative {d_id}']
-                    deriv = openmc.TallyDerivative(derivative_id=d_id)
-                    deriv.variable = group['independent variable'][()].decode()
-                    if deriv.variable == 'density':
-                        deriv.material = group['material'][()]
-                    elif deriv.variable == 'nuclide_density':
-                        deriv.material = group['material'][()]
-                        deriv.nuclide = group['nuclide'][()].decode()
-                    elif deriv.variable == 'temperature':
-                        deriv.material = group['material'][()]
+                    deriv = openmc.TallyDerivative.from_hdf5(group)
                     self._derivs[d_id] = deriv
 
             self._derivs_read = True
