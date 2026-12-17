@@ -127,6 +127,30 @@ def test_powerlaw(run_in_tmpdir, model):
 
 
 @pytest.mark.flaky(reruns=1)
+@pytest.mark.parametrize('a, b, n', [(-2.0, 1.0, 2.0), (1.0, 4.0, 0.5)])
+def test_powerlaw_signed(run_in_tmpdir, model, a, b, n):
+    """Test PowerLaw sampling across zero and with a non-integer exponent."""
+    exp_mean = ((abs(b)**(n+2) - abs(a)**(n+2))/(n+2) /
+                ((np.copysign(abs(b)**(n+1), b) - np.copysign(abs(a)**(n+1), a))/(n+1)))
+
+    # Sample x coordinate from the power law
+    x_dist = openmc.stats.PowerLaw(a, b, n)
+    point = openmc.stats.Discrete([0.0], [1.0])
+    model.settings.source[0].space = openmc.stats.CartesianIndependent(
+        x_dist, point, point)
+    particles = model.sample_external_source(10_000)
+    x = np.array([p.r[0] for p in particles])
+    assert_sample_mean(x, exp_mean)
+
+    # Biased sampling also evaluates the density
+    x_dist.bias = openmc.stats.Uniform(a, b)
+    particles = model.sample_external_source(10_000)
+    x = np.array([p.r[0] for p in particles])
+    weights = np.array([p.wgt for p in particles])
+    assert_sample_mean(x * weights, exp_mean)
+
+
+@pytest.mark.flaky(reruns=1)
 def test_maxwell(run_in_tmpdir, model):
     """Test Maxwell distribution sampling via C++ routines."""
     theta = 1.2895e6

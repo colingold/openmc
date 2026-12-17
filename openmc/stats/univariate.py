@@ -703,12 +703,24 @@ class Uniform(Univariate):
         return cls(*params, bias=bias_dist)
 
 
+def _signed_pow(x, p):
+    """Return sgn(x)*|x|**p, the antiderivative of |x|**(p-1) up to a factor p"""
+    return np.copysign(np.power(np.abs(x), p), x)
+
+
 class PowerLaw(Univariate):
     """Distribution with power law probability over a finite interval [a,b]
 
-    The power law distribution has density function :math:`p(x) dx = c x^n dx`.
+    The power law distribution has density function :math:`p(x) dx = c |x|^n
+    dx`. The interval may include negative values, for example to sample
+    :math:`\mu^2` over :math:`[-1, 1]` with :math:`n = 2`. If :math:`n \le -1`,
+    the density is not integrable at zero, so the interval must then not
+    contain zero.
 
     .. versionadded:: 0.13.0
+
+    .. versionchanged:: 0.16.1
+        Negative interval bounds are allowed.
 
     Parameters
     ----------
@@ -746,6 +758,10 @@ class PowerLaw(Univariate):
         self.a = a
         self.b = b
         self.n = n
+        if a < 0 and b >= 0 and n <= -1:
+            raise ValueError(
+                "A PowerLaw distribution with an exponent of -1 or less cannot "
+                "span an interval that contains zero.")
         super().__init__(bias)
 
     def __len__(self):
@@ -758,9 +774,6 @@ class PowerLaw(Univariate):
     @a.setter
     def a(self, a):
         cv.check_type('interval lower bound', a, Real)
-        if a < 0:
-            raise ValueError(
-                "PowerLaw sampling is restricted to positive-valued intervals.")
         self._a = a
 
     @property
@@ -770,9 +783,6 @@ class PowerLaw(Univariate):
     @b.setter
     def b(self, b):
         cv.check_type('interval upper bound', b, Real)
-        if b < 0:
-            raise ValueError(
-                "PowerLaw sampling is restricted to positive-valued intervals.")
         self._b = b
 
     @property
@@ -792,12 +802,13 @@ class PowerLaw(Univariate):
         rng = np.random.RandomState(seed)
         xi = rng.random(n_samples)
         pwr = self.n + 1
-        offset = self.a**pwr
-        span = self.b**pwr - offset
-        return np.power(offset + xi * span, 1/pwr)
+        offset = _signed_pow(self.a, pwr)
+        span = _signed_pow(self.b, pwr) - offset
+        return _signed_pow(offset + xi * span, 1/pwr)
 
     def evaluate(self, x):
-        c = (self.n + 1)/(self.b**(self.n + 1) - self.a**(self.n + 1))
+        pwr = self.n + 1
+        c = pwr/(_signed_pow(self.b, pwr) - _signed_pow(self.a, pwr))
         return np.where((self.a <= x) & (x <= self.b), c * np.abs(x)**self.n, 0.0)
 
     def to_xml_element(self, element_name: str):

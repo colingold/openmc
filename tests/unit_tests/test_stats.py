@@ -203,6 +203,24 @@ def test_powerlaw():
 
 
 @pytest.mark.flaky(reruns=1)
+@pytest.mark.parametrize('a, b, n', [(-2.0, 1.0, 2.0), (-5.0, -1.0, -3.0)])
+def test_powerlaw_negative(a, b, n):
+    d = openmc.stats.PowerLaw(a, b, n)
+    exp_mean = ((abs(b)**(n+2) - abs(a)**(n+2))/(n+2) /
+                ((np.copysign(abs(b)**(n+1), b) - np.copysign(abs(a)**(n+1), a))/(n+1)))
+    samples, _ = d.sample(1_000_000, seed=1)
+    assert np.all((samples >= a) & (samples <= b))
+    assert_sample_mean(samples, exp_mean)
+
+    x = np.linspace(a, b, 100_001)
+    assert trapezoid(d.evaluate(x), x) == pytest.approx(1.0, rel=1e-3)
+
+    # The density is not integrable at zero for n <= -1
+    with pytest.raises(ValueError, match='contains zero'):
+        openmc.stats.PowerLaw(-1.0, 1.0, -1.5)
+
+
+@pytest.mark.flaky(reruns=1)
 def test_maxwell():
     theta = 1.2895e6
     d = openmc.stats.Maxwell(theta)
