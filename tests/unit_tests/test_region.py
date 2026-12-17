@@ -255,3 +255,16 @@ def test_plot():
     # Ensure that calling plot doesn't affect cell ID space
     c_after = openmc.Cell()
     assert c_after.id - 1 == c_before.id
+
+
+@pytest.mark.parametrize('surface_id', [2147483643, 2147483647])
+def test_invalid_surface_id(run_in_tmpdir, surface_id):
+    # IDs this large can't be told apart from region operators in C++
+    sphere = openmc.Sphere(r=1.0, surface_id=surface_id,
+                           boundary_type='vacuum')
+    model = openmc.Model(geometry=openmc.Geometry([openmc.Cell(region=-sphere)]))
+    model.settings.run_mode = 'fixed source'
+    model.settings.batches = 1
+    model.settings.particles = 1
+    with pytest.raises(RuntimeError, match='invalid surface reference'):
+        model.run()

@@ -616,7 +616,15 @@ Region::Region(std::string region_spec, int32_t cell_id)
         while (j < region_spec.size() && std::isdigit(region_spec[j])) {
           j++;
         }
-        expression_.push_back(std::stoi(region_spec.substr(i, j - i)));
+        // Surface IDs at or above OP_UNION would be read as operators
+        int64_t id = std::stoll(region_spec.substr(i, j - i));
+        if (id <= -OP_UNION || id >= OP_UNION) {
+          fatal_error(fmt::format(
+            "Region specification of cell {} contains an invalid surface "
+            "reference {}.",
+            cell_id, id));
+        }
+        expression_.push_back(id);
         i = j;
 
       } else if (std::isspace(region_spec[i])) {
