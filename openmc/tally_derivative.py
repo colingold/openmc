@@ -133,7 +133,7 @@ class TallyDerivative(EqualityMixin, IDManagerMixin):
     def from_hdf5(cls, group):
         """Create tally derivative from an HDF5 group
 
-        .. versionadded:: 0.15.4
+        .. versionadded:: 0.16.1
 
         Parameters
         ----------

@@ -1655,7 +1655,7 @@ class Tally(IDManagerMixin):
         ``group`` belongs to, the same way tallies obtained through
         :attr:`openmc.StatePoint.tallies` do.
 
-        .. versionadded:: 0.15.4
+        .. versionadded:: 0.16.1
 
         Parameters
         ----------
@@ -1678,14 +1678,9 @@ class Tally(IDManagerMixin):
 
         """
         f = group.file
-        tally_id = int(group.name.split(' ')[-1])
-
-        if group.attrs.get('internal'):
-            raise ValueError(f'Tally {tally_id} is an internal tally and has '
-                             'no data in the statepoint file.')
 
         # Create Tally object and assign basic properties
-        tally = cls(tally_id)
+        tally = cls(int(group.name.split(' ')[-1]))
         tally._sp_filename = Path(f.filename)
         tally.name = group['name'][()].decode() if 'name' in group else ''
 

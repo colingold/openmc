@@ -508,3 +508,27 @@ def test_vov_stochastic(sphere_model, run_in_tmpdir):
     expected_vov[nonzero] = num[nonzero]/den[nonzero] - 1.0/n
 
     assert np.allclose(expected_vov, sp_tally.vov, rtol=1e-7, atol=0.0)
+
+
+def test_from_hdf5(run_in_tmpdir):
+    sphere = openmc.Sphere(r=1.0, boundary_type='vacuum')
+    model = openmc.Model(geometry=openmc.Geometry([openmc.Cell(region=-sphere)]))
+    model.settings.run_mode = 'fixed source'
+    model.settings.batches = 1
+    model.settings.particles = 10
+    mesh = openmc.RegularMesh()
+    mesh.lower_left = (-1., -1., -1.)
+    mesh.upper_right = (1., 1., 1.)
+    mesh.dimension = (2, 2, 1)
+    tally = openmc.Tally(name='mesh tally')
+    tally.filters = [openmc.MeshFilter(mesh)]
+    tally.scores = ['flux']
+    model.tallies = [tally]
+
+    with openmc.StatePoint(model.run()) as sp:
+        expected = sp.tallies[tally.id]
+        result = openmc.Tally.from_hdf5(sp._f[f'tallies/tally {tally.id}'])
+        assert result.name == 'mesh tally'
+        assert result.filters[0].mesh.id == mesh.id
+        assert result.scores == expected.scores
+        np.testing.assert_array_equal(result.mean, expected.mean)
