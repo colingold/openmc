@@ -238,12 +238,11 @@ class UniverseBase(ABC, IDManagerMixin):
 
         Parameters
         ----------
-        surface_type : type, str, or iterable of type or str, optional
-            Only return surfaces of these types, given as surface classes
-            (e.g. :class:`openmc.ZPlane`, which also matches subclasses) or as
-            surface type names used in XML input (e.g. 'z-plane').
-        boundary_type : str or iterable of str, optional
-            Only return surfaces with these boundary conditions, e.g. 'vacuum'.
+        surface_type : type or tuple of type, optional
+            Only return surfaces that are instances of this surface class (or
+            one of these classes)
+        boundary_type : str, optional
+            Only return surfaces with this boundary condition
 
         Returns
         -------
@@ -255,8 +254,15 @@ class UniverseBase(ABC, IDManagerMixin):
         for cell in self.get_all_cells().values():
             if cell.region is not None:
                 surfaces = cell.region.get_surfaces(surfaces)
-        return openmc.surface._filter_surfaces(
-            surfaces, surface_type, boundary_type)
+        if surface_type is not None:
+            surfaces = {uid: s for uid, s in surfaces.items()
+                        if isinstance(s, surface_type)}
+        if boundary_type is not None:
+            cv.check_value('boundary type', boundary_type,
+                           openmc.surface._BOUNDARY_TYPES)
+            surfaces = {uid: s for uid, s in surfaces.items()
+                        if s.boundary_type == boundary_type}
+        return surfaces
 
     def get_all_materials(self, memo=None):
         """Return all materials that are contained within the universe

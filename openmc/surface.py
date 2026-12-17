@@ -2821,61 +2821,6 @@ class Halfspace(Region):
 _SURFACE_CLASSES = {cls._type: cls for cls in Surface.__subclasses__()}
 
 
-def _filter_surfaces(surfaces, surface_type=None, boundary_type=None):
-    """Select surfaces by type and/or boundary condition.
-
-    Parameters
-    ----------
-    surfaces : dict
-        Dictionary mapping surface IDs to :class:`openmc.Surface` instances
-    surface_type : type, str, or iterable of type or str, optional
-        Surface classes (e.g. :class:`openmc.ZPlane`) or surface type names as
-        used in XML input (e.g. 'z-plane') to keep. A class also matches its
-        subclasses.
-    boundary_type : str or iterable of str, optional
-        Boundary conditions to keep, e.g. 'vacuum'
-
-    Returns
-    -------
-    dict
-        Dictionary mapping surface IDs to the selected surfaces
-
-    """
-    if surface_type is None and boundary_type is None:
-        return surfaces
-
-    classes = None
-    if surface_type is not None:
-        if isinstance(surface_type, (str, type)):
-            surface_type = [surface_type]
-        classes = []
-        for st in surface_type:
-            if isinstance(st, str):
-                check_value('surface type', st, _SURFACE_CLASSES)
-                classes.append(_SURFACE_CLASSES[st])
-            elif isinstance(st, type) and issubclass(st, Surface):
-                classes.append(st)
-            else:
-                raise TypeError(
-                    f'Surface type must be a Surface subclass or one of '
-                    f'{sorted(_SURFACE_CLASSES)}, not {st!r}.')
-        classes = tuple(classes)
-
-    boundaries = None
-    if boundary_type is not None:
-        if isinstance(boundary_type, str):
-            boundary_type = [boundary_type]
-        boundaries = set(boundary_type)
-        for bt in boundaries:
-            check_value('boundary type', bt, _BOUNDARY_TYPES)
-
-    return {
-        uid: surf for uid, surf in surfaces.items()
-        if (classes is None or isinstance(surf, classes)) and
-           (boundaries is None or surf.boundary_type in boundaries)
-    }
-
-
 # Set virtual base classes for "casting" up the hierarchy
 Plane._virtual_base = Plane
 XPlane._virtual_base = Plane
