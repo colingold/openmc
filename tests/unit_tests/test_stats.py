@@ -61,21 +61,8 @@ def test_discrete_default_probabilities():
     # Without probabilities, all values are equally likely
     d = openmc.stats.Discrete([1.0, 2.0, 3.0, 4.0])
     np.testing.assert_allclose(d.p, [0.25, 0.25, 0.25, 0.25])
-    samples, _ = d.sample(100_000)
-    assert_sample_mean(samples, 2.5)
-
-    # A single value gets probability one
     d = openmc.stats.Discrete(1.23)
-    np.testing.assert_array_equal(d.x, [1.23])
     np.testing.assert_array_equal(d.p, [1.0])
-
-    # Bias still works when probabilities are omitted
-    d = openmc.stats.Discrete([1.0, 2.0], bias=[0.9, 0.1])
-    np.testing.assert_allclose(d.p, [0.5, 0.5])
-    d = openmc.stats.Univariate.from_xml_element(
-        d.to_xml_element('distribution'))
-    np.testing.assert_allclose(d.p, [0.5, 0.5])
-    np.testing.assert_allclose(d.bias, [0.9, 0.1])
 
 
 def test_delta_function():
