@@ -195,11 +195,11 @@ _PLOT_PARAMS = dedent("""\
             The basis directions for the plot
         color_by : {'cell', 'material'}, optional
             Indicate whether the plot should be colored by cell or by material.
-            If not given, it is inferred from the keys of `colors`: 'material'
-            if they are all :class:`Material` instances and 'cell' otherwise.
+            Defaults to 'material' if all keys of `colors` are materials and
+            'cell' otherwise.
 
             .. versionchanged:: 0.16.1
-                Inferred from `colors` when not given
+                Inferred from `colors` by default
         colors : dict
             Assigns colors to specific materials or cells. Keys are instances of
             :class:`Cell` or :class:`Material` and values are RGB 3-tuples, RGBA
@@ -360,46 +360,6 @@ def voxel_to_vtk(voxel_file: PathLike, output: PathLike = 'plot.vti'):
     writer.Write()
 
     return output
-
-
-def _resolve_color_by(color_by: str | None, colors: dict | None) -> str:
-    """Determine whether a plot is colored by cell or material.
-
-    Parameters
-    ----------
-    color_by : {'cell', 'material'} or None
-        Requested coloring. If None, it is inferred from the keys of `colors`.
-    colors : dict or None
-        Dictionary mapping cells/materials (or their IDs) to colors
-
-    Returns
-    -------
-    str
-        'cell' or 'material'
-
-    """
-    key_types = set()
-    for key in (colors or {}):
-        if isinstance(key, openmc.Cell):
-            key_types.add('cell')
-        elif isinstance(key, openmc.Material):
-            key_types.add('material')
-
-    if color_by is None:
-        if len(key_types) > 1:
-            raise ValueError(
-                "The keys of the colors dictionary mix Cell and Material "
-                "objects; use one type, or set color_by.")
-        return key_types.pop() if key_types else 'cell'
-
-    cv.check_value('color_by', color_by, ('cell', 'material'))
-    other = key_types - {color_by}
-    if other:
-        warnings.warn(
-            f"color_by is '{color_by}' but the colors dictionary has "
-            f"{other.pop().capitalize()} keys, whose colors will be applied "
-            f"to the {color_by} with the same ID.")
-    return color_by
 
 
 def _id_map_to_rgb(
