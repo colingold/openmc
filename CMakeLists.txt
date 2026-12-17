@@ -248,12 +248,8 @@ if(SUPPORTS_UNUSED_VARIABLE)
   list(APPEND cxxflags -Wunused-variable)
 endif()
 
-# libopenmc is built as position-independent code. By default, GCC then
-# assumes any function with external linkage may be interposed at load time
-# and refuses to inline it, even within its own translation unit. OpenMC
-# does not rely on symbol interposition, so disable it to let the compiler
-# inline small hot functions (e.g., the exponential approximations used by
-# random ray).
+# OpenMC does not rely on symbol interposition. Disabling it lets GCC inline
+# functions with external linkage within the shared library.
 check_cxx_compiler_flag(-fno-semantic-interposition
   SUPPORTS_NO_SEMANTIC_INTERPOSITION)
 if(SUPPORTS_NO_SEMANTIC_INTERPOSITION)
