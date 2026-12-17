@@ -154,6 +154,28 @@ def test_get_all_surfaces(uo2):
     assert not surfs ^ set(planes)
 
 
+def test_get_all_surfaces_filtered():
+    zmin = openmc.ZPlane(-10.0, boundary_type='vacuum')
+    zmax = openmc.ZPlane(10.0, boundary_type='reflective')
+    cyl = openmc.ZCylinder(r=5.0, boundary_type='vacuum')
+    sph = openmc.Sphere(r=1.0)
+    inner = openmc.Universe(cells=[
+        openmc.Cell(region=-sph), openmc.Cell(region=+sph)])
+    geom = openmc.Geometry(
+        [openmc.Cell(fill=inner, region=-cyl & +zmin & -zmax)])
+
+    def get(**kwargs):
+        return set(geom.get_all_surfaces(**kwargs).values())
+
+    assert get(surface_type=openmc.ZPlane) == {zmin, zmax}
+    assert get(surface_type=(openmc.ZCylinder, openmc.Sphere)) == {cyl, sph}
+    assert get(boundary_type='vacuum') == {zmin, cyl}
+    assert get(surface_type=openmc.ZPlane, boundary_type='vacuum') == {zmin}
+    assert set(inner.get_all_surfaces().values()) == {sph}
+    with pytest.raises(ValueError):
+        geom.get_all_surfaces(boundary_type='open')
+
+
 def test_get_by_name():
     m1 = openmc.Material(name='zircaloy')
     m1.add_element('Zr', 1.0)
