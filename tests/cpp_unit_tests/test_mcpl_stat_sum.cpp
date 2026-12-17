@@ -91,8 +91,10 @@ TEST_CASE("MCPL stat:sum field")
     std::string filename = "test_empty.mcpl";
 
     // Create empty particle bank
+    // bank_index holds the running offsets of each rank's sites, so it has
+    // n_procs + 1 entries even when the bank is empty
     std::vector<openmc::SourceSite> source_bank;
-    std::vector<int64_t> bank_index = {0};
+    std::vector<int64_t> bank_index = {0, 0};
 
     // This should still create a valid MCPL file with stat:sum = 0
     openmc::write_mcpl_source_point(filename.c_str(), source_bank, bank_index);
