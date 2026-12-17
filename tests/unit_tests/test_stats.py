@@ -57,6 +57,14 @@ def test_discrete():
     assert np.all(weights != 1.0)
 
 
+def test_discrete_default_probabilities():
+    # Without probabilities, all values are equally likely
+    d = openmc.stats.Discrete([1.0, 2.0, 3.0, 4.0])
+    np.testing.assert_allclose(d.p, [0.25, 0.25, 0.25, 0.25])
+    d = openmc.stats.Discrete(1.23)
+    np.testing.assert_array_equal(d.p, [1.0])
+
+
 def test_delta_function():
     d = openmc.stats.delta_function(14.1e6)
     assert isinstance(d, openmc.stats.Discrete)
