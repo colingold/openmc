@@ -193,8 +193,13 @@ _PLOT_PARAMS = dedent("""\
             argument.
         basis : {'xy', 'xz', 'yz'}
             The basis directions for the plot
-        color_by : {'cell', 'material'}
-            Indicate whether the plot should be colored by cell or by material
+        color_by : {'cell', 'material'}, optional
+            Indicate whether the plot should be colored by cell or by material.
+            Defaults to 'material' if all keys of `colors` are materials and
+            'cell' otherwise.
+
+            .. versionchanged:: 0.16.1
+                Inferred from `colors` by default
         colors : dict
             Assigns colors to specific materials or cells. Keys are instances of
             :class:`Cell` or :class:`Material` and values are RGB 3-tuples, RGBA

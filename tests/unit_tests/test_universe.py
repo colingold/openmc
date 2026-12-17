@@ -155,6 +155,37 @@ def test_mg_plot(run_in_tmpdir):
     plt.close('all')
 
 
+def test_mg_plot_infer_color_by(run_in_tmpdir):
+    # Material and cell IDs differ so that coloring by cell would not match
+    water = openmc.Material(material_id=5)
+    water.set_density('macro', 1.0)
+    water.add_macroscopic('LWTR')
+    sph = openmc.Sphere(r=10, boundary_type="vacuum")
+    cell = openmc.Cell(cell_id=7, region=-sph, fill=water)
+
+    groups = openmc.mgxs.EnergyGroups([1e-5, 20.0e6])
+    xsdata = openmc.XSdata('LWTR', groups)
+    xsdata.order = 0
+    xsdata.set_total([1.0])
+    xsdata.set_absorption([1.0])
+    xsdata.set_scatter_matrix(np.array([[[0.0]]]))
+    mg_library = openmc.MGXSLibrary(groups)
+    mg_library.add_xsdata(xsdata)
+    mg_library.export_to_hdf5('mgxs.h5')
+
+    model = openmc.Model(openmc.Geometry([cell]), materials=[water])
+    model.materials.cross_sections = Path('mgxs.h5').resolve()
+
+    # Material keys color by material without color_by being given
+    axes = model.plot(colors={water: (0, 0, 255)}, width=(10, 10),
+                      pixels=(10, 10))
+    image = axes.get_images()[0].get_array()
+    assert np.allclose(image, (0.0, 0.0, 1.0))
+
+    import matplotlib.pyplot as plt
+    plt.close('all')
+
+
 def test_get_nuclides(uo2):
     c = openmc.Cell(fill=uo2)
     univ = openmc.Universe(cells=[c])

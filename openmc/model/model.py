@@ -1350,7 +1350,7 @@ class Model:
         width: Sequence[float] | None = None,
         pixels: int | Sequence[int] = 40000,
         basis: str = 'xy',
-        color_by: str = 'cell',
+        color_by: str | None = None,
         colors: dict | None = None,
         seed: int | None = None,
         axes=None,
@@ -1415,6 +1415,10 @@ class Model:
                         'model.materials.cross_sections or '
                         "openmc.config['mg_cross_sections'] before plotting.")
                 break
+
+        if color_by is None:
+            color_by = 'material' if colors and all(
+                isinstance(k, openmc.Material) for k in colors) else 'cell'
 
         # Get plot IDs from the C API
         id_map, _ = self.slice_data(
