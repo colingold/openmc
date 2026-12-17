@@ -8,7 +8,6 @@
 #include <iterator>
 #include <set>
 #include <sstream>
-#include <stdexcept>
 #include <string>
 
 #include <fmt/core.h>
@@ -617,25 +616,15 @@ Region::Region(std::string region_spec, int32_t cell_id)
         while (j < region_spec.size() && std::isdigit(region_spec[j])) {
           j++;
         }
-        // The largest int32_t values are reserved for operator codes, so a
-        // surface ID at or above OP_UNION would be read as an operator.
-        std::string token = region_spec.substr(i, j - i);
-        int64_t value = 0;
-        bool valid = j - i > 1 || std::isdigit(region_spec[i]);
-        if (valid) {
-          try {
-            value = std::stoll(token);
-          } catch (const std::out_of_range&) {
-            valid = false;
-          }
-        }
-        if (!valid || value <= -OP_UNION || value >= OP_UNION) {
+        // Surface IDs at or above OP_UNION would be read as operators
+        int64_t id = std::stoll(region_spec.substr(i, j - i));
+        if (id <= -OP_UNION || id >= OP_UNION) {
           fatal_error(fmt::format(
             "Region specification of cell {} contains an invalid surface "
-            "reference \"{}\". Surface IDs must be less than {}.",
-            cell_id, token, OP_UNION));
+            "reference {}.",
+            cell_id, id));
         }
-        expression_.push_back(static_cast<int32_t>(value));
+        expression_.push_back(id);
         i = j;
 
       } else if (std::isspace(region_spec[i])) {
