@@ -25,7 +25,8 @@ from openmc.executor import _process_CLI_arguments
 from openmc.checkvalue import (check_type, check_value, check_greater_than,
                                check_length, PathLike)
 from openmc.exceptions import InvalidIDError
-from openmc.plots import add_plot_params, _BASIS_INDICES, _id_map_to_rgb
+from openmc.plots import (
+    add_plot_params, _BASIS_INDICES, _id_map_to_rgb, _resolve_color_by)
 from openmc.utility_funcs import change_directory, set_xml_input_path
 
 
@@ -1350,7 +1351,7 @@ class Model:
         width: Sequence[float] | None = None,
         pixels: int | Sequence[int] = 40000,
         basis: str = 'xy',
-        color_by: str = 'cell',
+        color_by: str | None = None,
         colors: dict | None = None,
         seed: int | None = None,
         axes=None,
@@ -1415,6 +1416,8 @@ class Model:
                         'model.materials.cross_sections or '
                         "openmc.config['mg_cross_sections'] before plotting.")
                 break
+
+        color_by = _resolve_color_by(color_by, colors)
 
         # Get plot IDs from the C API
         id_map, _ = self.slice_data(

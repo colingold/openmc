@@ -82,10 +82,10 @@ def test_plot(run_in_tmpdir, sphere_model):
         assert plot.yaxis.get_label().get_text() == f'{basis[1]} [m]'
 
     # model with no inf values in bounding box
-    m = sphere_model.materials[0]
     univ = sphere_model.geometry.root_universe
+    c = next(iter(univ.cells.values()))
 
-    colors = {m: 'limegreen'}
+    colors = {c: 'limegreen'}
 
     for basis in ('xy', 'yz', 'xz'):
         plot = univ.plot(
@@ -151,6 +151,66 @@ def test_mg_plot(run_in_tmpdir):
     assert len(axes.collections) == 1
 
     # Close plots to avoid warning
+    import matplotlib.pyplot as plt
+    plt.close('all')
+
+
+def test_resolve_color_by():
+    from openmc.plots import _resolve_color_by
+    mat = openmc.Material()
+    cell = openmc.Cell()
+
+    # Inferred from the keys of the colors dictionary
+    assert _resolve_color_by(None, None) == 'cell'
+    assert _resolve_color_by(None, {}) == 'cell'
+    assert _resolve_color_by(None, {cell: 'red'}) == 'cell'
+    assert _resolve_color_by(None, {mat: 'red'}) == 'material'
+    assert _resolve_color_by(None, {1: 'red'}) == 'cell'
+    with pytest.raises(ValueError, match='mix'):
+        _resolve_color_by(None, {mat: 'red', cell: 'blue'})
+
+    # An explicit value is kept, with a warning if the keys don't match it
+    assert _resolve_color_by('material', {mat: 'red'}) == 'material'
+    assert _resolve_color_by('material', {1: 'red'}) == 'material'
+    with pytest.warns(UserWarning, match='Material keys'):
+        assert _resolve_color_by('cell', {mat: 'red'}) == 'cell'
+    with pytest.raises(ValueError):
+        _resolve_color_by('universe', None)
+
+
+def test_mg_plot_infer_color_by(run_in_tmpdir):
+    # Material and cell IDs differ so that coloring by the wrong one shows
+    water = openmc.Material(material_id=5)
+    water.set_density('macro', 1.0)
+    water.add_macroscopic('LWTR')
+    sph = openmc.Sphere(r=10, boundary_type="vacuum")
+    cell = openmc.Cell(cell_id=7, region=-sph, fill=water)
+
+    groups = openmc.mgxs.EnergyGroups([1e-5, 20.0e6])
+    xsdata = openmc.XSdata('LWTR', groups)
+    xsdata.order = 0
+    xsdata.set_total([1.0])
+    xsdata.set_absorption([0.5])
+    xsdata.set_scatter_matrix(np.array([[[0.5]]]))
+    mg_library = openmc.MGXSLibrary(groups)
+    mg_library.add_xsdatas([xsdata])
+    mg_library.export_to_hdf5('mgxs.h5')
+
+    model = openmc.Model(openmc.Geometry([cell]), materials=[water])
+    model.materials.cross_sections = Path('mgxs.h5').resolve()
+
+    # Without color_by, Material keys color by material
+    axes = model.plot(colors={water: (0, 0, 255)}, width=(10, 10),
+                      pixels=(10, 10))
+    image = axes.get_images()[0].get_array()
+    assert np.allclose(image, (0.0, 0.0, 1.0))
+
+    # ... and Cell keys color by cell
+    axes = model.plot(colors={cell: (0, 255, 0)}, width=(10, 10),
+                      pixels=(10, 10), legend=True)
+    image = axes.get_images()[0].get_array()
+    assert np.allclose(image, (0.0, 1.0, 0.0))
+
     import matplotlib.pyplot as plt
     plt.close('all')
 
