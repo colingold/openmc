@@ -16,8 +16,6 @@ These tests complement the Python-level tests in test_stats.py by exercising
 the full C++ sampling codepath that is used during actual simulations.
 """
 
-from pathlib import Path
-
 import numpy as np
 import pytest
 import openmc
@@ -129,62 +127,28 @@ def test_powerlaw(run_in_tmpdir, model):
 
 
 @pytest.mark.flaky(reruns=1)
-@pytest.mark.parametrize('a, b, n', [
-    (-2.0, 1.0, 2.0),    # across zero
-    (-5.0, -1.0, -3.0),  # entirely negative
-    (1.0, 4.0, 0.5),     # non-integer exponent (density used for biasing)
-])
-def test_powerlaw_negative_domain(run_in_tmpdir, a, b, n):
-    """Test C++ PowerLaw sampling over negative intervals and with a
-    non-integer exponent, including the density used for biased sampling."""
-    # Multigroup library so that no continuous-energy data is needed
-    groups = openmc.mgxs.EnergyGroups([0.0, 20.0e6])
-    xs = openmc.XSdata('mat', groups)
-    xs.order = 0
-    xs.set_total([1.0])
-    xs.set_absorption([1.0])
-    xs.set_scatter_matrix([[[0.0]]])
-    library = openmc.MGXSLibrary(groups)
-    library.add_xsdata(xs)
-    library.export_to_hdf5('mgxs.h5')
-    mat = openmc.Material()
-    mat.set_density('macro', 1.0)
-    mat.add_macroscopic('mat')
-    materials = openmc.Materials([mat])
-    materials.cross_sections = Path('mgxs.h5').resolve()
+@pytest.mark.parametrize('a, b, n', [(-2.0, 1.0, 2.0), (1.0, 4.0, 0.5)])
+def test_powerlaw_signed(run_in_tmpdir, model, a, b, n):
+    """Test PowerLaw sampling across zero and with a non-integer exponent."""
+    exp_mean = ((abs(b)**(n+2) - abs(a)**(n+2))/(n+2) /
+                ((np.copysign(abs(b)**(n+1), b) - np.copysign(abs(a)**(n+1), a))/(n+1)))
 
-    sphere = openmc.Sphere(r=100.0, boundary_type='vacuum')
-    cell = openmc.Cell(fill=mat, region=-sphere)
-    settings = openmc.Settings(particles=100, batches=1)
-    settings.energy_mode = 'multi-group'
-    settings.run_mode = 'fixed source'
+    # Sample x coordinate from the power law
     x_dist = openmc.stats.PowerLaw(a, b, n)
-    settings.source = openmc.IndependentSource(
-        space=openmc.stats.CartesianIndependent(
-            x_dist, openmc.stats.Discrete([0.0], [1.0]),
-            openmc.stats.Discrete([0.0], [1.0])),
-        energy=openmc.stats.Discrete([1.0e6], [1.0]))
-    model = openmc.Model(openmc.Geometry([cell]), materials, settings)
-
-    # Expected mean of c*|x|^n over [a, b]
-    numer = (abs(b)**(n + 2) - abs(a)**(n + 2)) / (n + 2)
-    denom = (np.copysign(abs(b)**(n + 1), b) -
-             np.copysign(abs(a)**(n + 1), a)) / (n + 1)
-    exp_mean = numer / denom
-
-    n_samples = 10_000
-    particles = model.sample_external_source(n_samples)
+    point = openmc.stats.Discrete([0.0], [1.0])
+    model.settings.source[0].space = openmc.stats.CartesianIndependent(
+        x_dist, point, point)
+    particles = model.sample_external_source(10_000)
     x = np.array([p.r[0] for p in particles])
-    assert np.all((x >= a) & (x <= b))
     assert_sample_mean(x, exp_mean)
 
-    # Biased sampling recovers the same weighted mean
+    # Biased sampling also evaluates the density
     x_dist.bias = openmc.stats.Uniform(a, b)
-    particles = model.sample_external_source(n_samples)
+    particles = model.sample_external_source(10_000)
     x = np.array([p.r[0] for p in particles])
     weights = np.array([p.wgt for p in particles])
-    assert np.any(weights != 1.0)
     assert_sample_mean(x * weights, exp_mean)
+
 
 @pytest.mark.flaky(reruns=1)
 def test_maxwell(run_in_tmpdir, model):

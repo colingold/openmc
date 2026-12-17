@@ -719,7 +719,7 @@ class PowerLaw(Univariate):
 
     .. versionadded:: 0.13.0
 
-    .. versionchanged:: 0.15.4
+    .. versionchanged:: 0.16.1
         Negative interval bounds are allowed.
 
     Parameters
