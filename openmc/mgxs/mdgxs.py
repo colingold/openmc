@@ -1895,11 +1895,8 @@ class DecayRate(MDGXS):
     def filters(self):
 
         if self.delayed_groups is None:
-            raise ValueError(
-                'The decay rate is only defined per delayed group, but no '
-                'delayed groups were set for this DecayRate. Set its '
-                'delayed_groups attribute (or num_delayed_groups on the '
-                'openmc.mgxs.Library that builds it).')
+            raise ValueError('DecayRate requires delayed groups (set '
+                             'num_delayed_groups on an mgxs.Library).')
 
         delayed_filter = openmc.DelayedGroupFilter(self.delayed_groups)
         filters = [[delayed_filter], [delayed_filter]]

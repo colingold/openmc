@@ -543,12 +543,6 @@ class Library:
         if self.particle_type == openmc.ParticleType.PHOTON:
             self._validate_photon_configuration()
 
-        if 'decay-rate' in self.mgxs_types and self.num_delayed_groups == 0:
-            raise ValueError(
-                "The 'decay-rate' MGXS type is computed per delayed group, so "
-                "Library.num_delayed_groups must be set to a positive value "
-                "before building the library.")
-
         # Initialize MGXS for each domain and mgxs type and store in dictionary
         for domain in self.domains:
             self.all_mgxs[domain.id] = {}
