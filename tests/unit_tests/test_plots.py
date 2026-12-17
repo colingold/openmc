@@ -158,6 +158,17 @@ def test_from_geometry():
         assert plot.basis == basis
 
 
+def test_from_geometry_width():
+    # Infinite in z, bounded in x and y with a box offset from the origin
+    box = openmc.model.RectangularPrism(width=4., height=6., origin=(10., 20.))
+    geom = openmc.Geometry([openmc.Cell(region=-box)])
+    with pytest.raises(ValueError, match='width'):
+        openmc.SlicePlot.from_geometry(geom, 'xz')
+    plot = openmc.SlicePlot.from_geometry(geom, 'xz', width=(8., 50.))
+    assert plot.origin == pytest.approx((10., 0., 0.))
+    assert plot.width == (8., 50.)
+
+
 def test_highlight_domains():
     plot = openmc.SlicePlot()
     plot.color_by = 'material'

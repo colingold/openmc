@@ -885,7 +885,7 @@ class SlicePlot(PlotBase):
         return string
 
     @classmethod
-    def from_geometry(cls, geometry, basis='xy', slice_coord=0.):
+    def from_geometry(cls, geometry, basis='xy', slice_coord=0., width=None):
         """Return plot that encompasses a geometry.
 
         Parameters
@@ -898,6 +898,13 @@ class SlicePlot(PlotBase):
             The level at which the slice plot should be plotted. For example, if
             the basis is 'xy', this would indicate the z value used in the
             origin.
+        width : iterable of float, optional
+            Width of the plot in the two basis directions in [cm]. Defaults to
+            the width of the geometry's bounding box. It must be given when the
+            geometry is unbounded in the plot plane, in which case the plot is
+            centered at zero along unbounded directions.
+
+            .. versionadded:: 0.16.1
 
         """
         cv.check_type('geometry', geometry, openmc.Geometry)
@@ -919,14 +926,20 @@ class SlicePlot(PlotBase):
         lower_left = lower_left[np.array(pick_index)]
         upper_right = upper_right[np.array(pick_index)]
 
-        if np.any(np.isinf((lower_left, upper_right))):
-            raise ValueError('The geometry does not appear to be bounded '
-                             f'in the {basis} plane.')
+        bounded = np.isfinite(lower_left) & np.isfinite(upper_right)
+        if width is None:
+            if not bounded.all():
+                raise ValueError('The geometry does not appear to be bounded '
+                                 f'in the {basis} plane. Specify a width.')
+            width = upper_right - lower_left
+
+        # Center the plot at zero along unbounded directions
+        lower_left[~bounded] = upper_right[~bounded] = 0.0
 
         plot = cls()
         plot.origin = np.insert((lower_left + upper_right)/2,
                                 slice_index, slice_coord)
-        plot.width = upper_right - lower_left
+        plot.width = width
         plot.basis = basis
         return plot
 
