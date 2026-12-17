@@ -128,3 +128,32 @@ def test_mesh_surface_labels(run_in_tmpdir):
         assert len(labels) == len(expected)
         for line, label in zip(labels, expected):
             assert label in line
+
+
+@pytest.mark.parametrize('y0, expected', [
+    (0.35, [0, 0, 0, 0, 0, 0, 1, 1]),  # misses the inner shell
+    (0.1, [0, 0, 1, 1, 1, 1, 1, 1]),   # crosses the inner shell
+])
+def test_curved_face_crossings(run_in_tmpdir, y0, expected):
+    """Incoming crossings of curved faces are tallied on the face crossed"""
+    sphere = openmc.Sphere(r=1.0, boundary_type='vacuum')
+    model = openmc.Model(geometry=openmc.Geometry([openmc.Cell(region=-sphere)]))
+    model.settings.run_mode = 'fixed source'
+    model.settings.batches = 1
+    model.settings.particles = 1
+    model.settings.source = openmc.IndependentSource(
+        space=openmc.stats.Point((-0.9, y0, 0.0)),
+        angle=openmc.stats.Monodirectional((1.0, 0.0, 0.0))
+    )
+    mesh = openmc.CylindricalMesh(
+        r_grid=(0.0, 0.25, 0.5), phi_grid=(0.0, 2*pi), z_grid=(-1.0, 1.0))
+    tally = openmc.Tally()
+    tally.filters = [openmc.MeshSurfaceFilter(mesh)]
+    tally.scores = ['current']
+    model.tallies = [tally]
+
+    sp_path = model.run(output=False)
+    with openmc.StatePoint(sp_path) as sp:
+        mean = sp.tallies[tally.id].mean.reshape(2, 12)[:, :4]
+    # r-face bins (min out, min in, max out, max in) for both mesh elements
+    np.testing.assert_array_equal(mean.ravel(), expected)

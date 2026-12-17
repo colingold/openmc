@@ -1407,9 +1407,8 @@ void StructuredMesh::raytrace_mesh(
       tally.surface(ijk, k, distances[k].max_surface, false);
 
       // The particle enters the next cell through the face opposite to the
-      // one it just left. Record this before recomputing the distance: the
-      // recomputed value describes the next face to be crossed, which for
-      // curved faces (r, phi, theta) need not be opposite the entry face.
+      // one it just left (for curved faces, the next face to be crossed need
+      // not be that face)
       const bool entry_max_surface = !distances[k].max_surface;
 
       // Update cell and calculate distance to next surface in k-direction.
