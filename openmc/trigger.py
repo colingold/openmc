@@ -88,8 +88,7 @@ class Trigger(EqualityMixin):
     @scores.setter
     def scores(self, scores):
         if isinstance(scores, str):
-            raise TypeError('Trigger scores must be given as a list of '
-                            f'strings, not a single string ("{scores}").')
+            raise TypeError('Trigger scores must be a list of strings.')
         cv.check_type('trigger scores', scores, Iterable, str)
 
         # Set scores making sure not to have duplicates

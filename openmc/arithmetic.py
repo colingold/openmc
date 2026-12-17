@@ -16,13 +16,6 @@ _TALLY_ARITHMETIC_OPS = {'+', '-', '*', '/', '^'}
 _TALLY_AGGREGATE_OPS = {'sum', 'avg'}
 
 
-def _filter_type(f):
-    """Return the type string of a filter, CrossFilter or AggregateFilter"""
-    if isinstance(f, openmc.Filter):
-        return f.short_name.lower()
-    return f.type
-
-
 class CrossScore:
     """A special-purpose tally score used to encapsulate all combinations of two
     tally's scores as an outer product for tally arithmetic.
@@ -256,8 +249,8 @@ class CrossFilter:
 
     @property
     def type(self):
-        left_type = _filter_type(self.left_filter)
-        right_type = _filter_type(self.right_filter)
+        left_type = self.left_filter.type
+        right_type = self.right_filter.type
         return f'({left_type} {self.binary_op} {right_type})'
 
     @property
@@ -294,7 +287,7 @@ class CrossFilter:
         """
 
         left_index = self.left_filter.get_bin_index(filter_bin[0])
-        right_index = self.right_filter.get_bin_index(filter_bin[1])
+        right_index = self.right_filter.get_bin_index(filter_bin[0])
         filter_index = left_index * self.right_filter.num_bins + right_index
         return filter_index
 
@@ -521,7 +514,7 @@ class AggregateFilter:
 
     def __init__(self, aggregate_filter, bins=None, aggregate_op=None):
 
-        self._type = f'{aggregate_op}({_filter_type(aggregate_filter)})'
+        self._type = f'{aggregate_op}({aggregate_filter.short_name.lower()})'
         self._bins = None
 
         self._aggregate_filter = None
@@ -540,13 +533,11 @@ class AggregateFilter:
         return str(other) == str(self)
 
     def __gt__(self, other):
-        if self.type != _filter_type(other):
-            self_type = _filter_type(self.aggregate_filter)
-            other_type = _filter_type(getattr(
-                other, 'aggregate_filter', other))
-            if self_type in _FILTER_TYPES and other_type in _FILTER_TYPES:
-                delta = _FILTER_TYPES.index(self_type) - \
-                        _FILTER_TYPES.index(other_type)
+        if self.type != other.type:
+            if self.aggregate_filter.type in _FILTER_TYPES and \
+              other.aggregate_filter.type in _FILTER_TYPES:
+                delta = _FILTER_TYPES.index(self.aggregate_filter.type) - \
+                        _FILTER_TYPES.index(other.aggregate_filter.type)
                 return delta > 0
             else:
                 return False

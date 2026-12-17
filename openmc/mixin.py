@@ -6,42 +6,26 @@ import numpy as np
 import openmc.checkvalue as cv
 
 
-def _values_equal(a, b):
-    """Compare two attribute values, handling NumPy arrays and containers
-    that may hold them."""
-    if a is b:
-        return True
+def _equal(a, b):
+    """Compare two attribute values that may be or contain NumPy arrays"""
     if isinstance(a, np.ndarray) or isinstance(b, np.ndarray):
-        try:
-            return np.array_equal(a, b)
-        except (TypeError, ValueError):
-            return False
+        return np.array_equal(a, b)
     if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
-        return type(a) is type(b) and len(a) == len(b) and \
-            all(_values_equal(x, y) for x, y in zip(a, b))
+        return len(a) == len(b) and all(map(_equal, a, b))
     if isinstance(a, dict) and isinstance(b, dict):
-        return a.keys() == b.keys() and \
-            all(_values_equal(a[k], b[k]) for k in a)
-    result = a == b
-    if isinstance(result, np.ndarray):
-        return bool(result.all())
-    return bool(result)
+        return a.keys() == b.keys() and all(_equal(a[k], b[k]) for k in a)
+    return a == b
 
 
 class EqualityMixin:
     """A Class which provides a generic __eq__ method that can be inherited
     by downstream classes.
-
-    Two objects are considered equal if they are of the same type and all of
-    their instance attributes are equal.
     """
 
     def __eq__(self, other):
         if not isinstance(other, type(self)):
             return False
-        if self.__dict__.keys() != other.__dict__.keys():
-            return False
-        return all(_values_equal(value, other.__dict__[key])
+        return all(_equal(value, other.__dict__.get(key))
                    for key, value in self.__dict__.items())
 
 

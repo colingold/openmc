@@ -1155,3 +1155,11 @@ def test_decay_spectrum_clip(decay_spectrum_chain):
     d_empty = openmc.stats.DecaySpectrum({'Xe136': 1e-3}, volume=10.0)
     d_empty.clip(inplace=True)
     assert d_empty.nuclides == {}
+
+
+def test_equality():
+    # Every attribute is compared, not just the first one
+    assert openmc.stats.Uniform(0., 1.) == openmc.stats.Uniform(0., 1.)
+    assert openmc.stats.Uniform(0., 1.) != openmc.stats.Uniform(0., 2.)
+    assert openmc.stats.Mixture([1.], [openmc.stats.Uniform(0., 1.)]) != \
+        openmc.stats.Mixture([1.], [openmc.stats.Uniform(0., 2.)])

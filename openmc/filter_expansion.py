@@ -56,27 +56,10 @@ class ExpansionFilter(Filter):
         return cls(order, filter_id=filter_id)
 
     def _merge_key(self):
-        """Return the filter parameters, other than the order, that must
-        match for two expansion filters to be merged."""
+        # Parameters other than the order that must match for a merge
         return ()
 
     def can_merge(self, other):
-        """Determine if filter can be merged with another.
-
-        Expansion filters can only be merged if they are of the same type and
-        all of their parameters other than the expansion order are identical.
-
-        Parameters
-        ----------
-        other : openmc.Filter
-            Filter to compare with
-
-        Returns
-        -------
-        bool
-            Whether the filter can be merged
-
-        """
         return type(self) is type(other) and \
             self._merge_key() == other._merge_key()
 
@@ -105,8 +88,7 @@ class ExpansionFilter(Filter):
             msg = f'Unable to merge "{type(self)}" with "{type(other)}"'
             raise ValueError(msg)
 
-        # Create a new filter with the maximum order of the two filters, the
-        # same remaining parameters, and a new auto-generated ID
+        # Copy this filter with the larger order and a new auto-generated ID
         merged = copy.copy(self)
         merged.id = None
         merged.order = max(self.order, other.order)
@@ -484,9 +466,6 @@ class ZernikeFilter(ExpansionFilter):
     def __repr__(self):
         string = type(self).__name__ + '\n'
         string += '{: <16}=\t{}\n'.format('\tOrder', self.order)
-        string += '{: <16}=\t{}\n'.format('\tX', self.x)
-        string += '{: <16}=\t{}\n'.format('\tY', self.y)
-        string += '{: <16}=\t{}\n'.format('\tR', self.r)
         string += '{: <16}=\t{}\n'.format('\tID', self.id)
         return string
 
