@@ -824,6 +824,16 @@ class Integrator(ABC):
         self.operator.write_bos_data(step_index + self._i_res)
         return x, res
 
+    def _can_restart_from(self, res):
+        """Whether concentrations and reaction rates of a previous result can
+        be reused, which needs the rates to have been written and the same
+        nuclides and reactions as the current depletion chain."""
+        nuc_list = self.operator.get_results_info()[1]
+        rates = self.operator.reaction_rates
+        return (res.index_nuc == {nuc: i for i, nuc in enumerate(nuc_list)}
+                and res.rates.index_nuc == rates.index_nuc
+                and res.rates.index_rx == rates.index_rx)
+
     def _get_bos_data_from_restart(self, source_rate, bos_conc):
         """Get beginning of step concentrations, reaction rates from restart"""
         res = self.operator.prev_res[-1]
@@ -882,7 +892,9 @@ class Integrator(ABC):
 
     def _get_bos_data(self, step_index, source_rate, bos_conc):
         """Get beginning-of-step concentrations, rates, and control state."""
-        if step_index > 0 or self.operator.prev_res is None:
+        prev_res = self.operator.prev_res
+        if (step_index > 0 or prev_res is None
+                or not self._can_restart_from(prev_res[-1])):
             if self._keff_search_control is not None and source_rate != 0.0:
                 keff_search_root = self._keff_search_control.run(bos_conc)
             else:
@@ -1399,7 +1411,9 @@ class SIIntegrator(Integrator):
                     print(f"[openmc.deplete] t={t} s, dt={dt} s, source={p}")
 
                 if i == 0:
-                    if self.operator.prev_res is None:
+                    prev_res = self.operator.prev_res
+                    if (prev_res is None
+                            or not self._can_restart_from(prev_res[-1])):
                         n, res = self._get_bos_data_from_operator(i, p, n)
                     else:
                         n, res = self._get_bos_data_from_restart(p, n)
