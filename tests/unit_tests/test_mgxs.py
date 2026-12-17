@@ -90,3 +90,11 @@ def test_condensation_with_shared_energy_filter():
     # A second condensation must still use the original fine-group data.
     single_group = openmc.mgxs.EnergyGroups([1.0, 1000.0])
     assert np.allclose(total.get_condensed_xs(single_group).get_xs(), 28.0 / 6.0)
+
+
+def test_decay_rate_requires_delayed_groups():
+    decay_rate = openmc.mgxs.DecayRate(
+        domain=openmc.Material(), domain_type='material',
+        energy_groups=openmc.mgxs.EnergyGroups([0.0, 20.0e6]))
+    with pytest.raises(ValueError, match='delayed groups'):
+        decay_rate.tallies

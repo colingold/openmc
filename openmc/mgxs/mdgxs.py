@@ -1894,12 +1894,12 @@ class DecayRate(MDGXS):
     @property
     def filters(self):
 
-        if self.delayed_groups is not None:
-            delayed_filter = openmc.DelayedGroupFilter(self.delayed_groups)
-            filters = [[delayed_filter], [delayed_filter]]
-        else:
-            filters = None
+        if self.delayed_groups is None:
+            raise ValueError('DecayRate requires delayed groups (set '
+                             'num_delayed_groups on an mgxs.Library).')
 
+        delayed_filter = openmc.DelayedGroupFilter(self.delayed_groups)
+        filters = [[delayed_filter], [delayed_filter]]
         return self._add_angle_filters(filters)
 
     @property
