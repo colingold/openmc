@@ -77,6 +77,7 @@ Building geometry
    openmc.XCylinder
    openmc.YCylinder
    openmc.ZCylinder
+   openmc.Cylinder
    openmc.Sphere
    openmc.Cone
    openmc.XCone
@@ -92,6 +93,8 @@ Building geometry
    openmc.Complement
    openmc.BoundingBox
    openmc.Cell
+   openmc.DAGMCCell
+   openmc.UniverseBase
    openmc.Universe
    openmc.DAGMCUniverse
    openmc.RectLattice
@@ -167,6 +170,8 @@ Meshes
    :nosignatures:
    :template: myclassinherit.rst
 
+   openmc.MeshBase
+   openmc.StructuredMesh
    openmc.RegularMesh
    openmc.RectilinearMesh
    openmc.CylindricalMesh

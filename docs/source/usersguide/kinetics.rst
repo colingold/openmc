@@ -69,7 +69,7 @@ Obtaining kinetics parameters
 
 The ``Model`` class can be used to automatically generate all IFP tallies using
 the Python API with :attr:`openmc.Settings.ifp_n_generation` greater than 0 and
-the :meth:`openmc.Model.add_ifp_kinetics_tallies` method::
+the :meth:`openmc.model.Model.add_kinetics_parameters_tallies` method::
 
     model = openmc.Model(geometry, settings=settings)
     model.add_kinetics_parameters_tallies(num_groups=6)  # Add 6 precursor groups
@@ -113,7 +113,7 @@ for ``ifp-denominator``:
     \beta_{\text{eff}} = \frac{S_{\text{ifp-beta-numerator}}}{S_{\text{ifp-denominator}}}
 
 The kinetics parameters can be retrieved directly from a statepoint file using
-the :meth:`openmc.StatePoint.ifp_results` method::
+the :meth:`openmc.StatePoint.get_kinetics_parameters` method::
 
     with openmc.StatePoint(output_path) as sp:
         generation_time, beta_eff = sp.get_kinetics_parameters()

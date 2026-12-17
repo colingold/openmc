@@ -836,8 +836,8 @@ class Chain:
 
         Parameters
         ----------
-        tr_rates : openmc.deplete.TransferRates
-            Instance of openmc.deplete.TransferRates
+        tr_rates : openmc.deplete.transfer_rates.TransferRates
+            Instance of openmc.deplete.transfer_rates.TransferRates
         current_timestep : int
             Current timestep index
         mats : string or two-tuple of strings
@@ -898,8 +898,8 @@ class Chain:
 
         Parameters
         ----------
-        ext_source_rates : openmc.deplete.ExternalSourceRates
-            Instance of openmc.deplete.ExternalSourceRates
+        ext_source_rates : openmc.deplete.transfer_rates.ExternalSourceRates
+            Instance of openmc.deplete.transfer_rates.ExternalSourceRates
         current_timestep : int
             Current timestep index
         mat : string

@@ -20,7 +20,7 @@ class ExternalRates:
 
     Parameters
     ----------
-    operator : openmc.TransportOperator
+    operator : openmc.deplete.abc.TransportOperator
         Depletion operator
     materials : openmc.Materials
         OpenMC materials.
@@ -170,13 +170,14 @@ class TransferRates(ExternalRates):
     inspired the development of this class.
 
     An instance of this class can be passed directly to an instance of one of
-    the :class:`openmc.deplete.Integrator` classes.
+    the integrator classes (subclasses of
+    :class:`openmc.deplete.abc.Integrator`).
 
     .. versionadded:: 0.14.0
 
     Parameters
     ----------
-    operator : openmc.TransportOperator
+    operator : openmc.deplete.abc.TransportOperator
         Depletion operator
     materials : openmc.Materials
         OpenMC materials.
@@ -346,13 +347,14 @@ class ExternalSourceRates(ExternalRates):
     """Class for defining external source rates.
 
     An instance of this class can be passed directly to an instance of one of
-    the :class:`openmc.deplete.Integrator` classes.
+    the integrator classes (subclasses of
+    :class:`openmc.deplete.abc.Integrator`).
 
     .. versionadded:: 0.15.3
 
     Parameters
     ----------
-    operator : openmc.TransportOperator
+    operator : openmc.deplete.abc.TransportOperator
         Depletion operator
     materials : openmc.Materials
         OpenMC materials.

@@ -246,7 +246,7 @@ would run::
 
 Sampling from an :class:`openmc.IndependentSource` may be biased
 for local or global variance reduction by modifying the
-:attr:`~openmc.IndependentSource.bias` attribute of each of its four main
+:attr:`~openmc.stats.Univariate.bias` attribute of each of its four main
 distributions. Further discussion of source biasing can be found in
 :ref:`source_biasing`.
 

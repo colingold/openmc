@@ -129,7 +129,7 @@ Solid Ray-traced Plots
 
 The :class:`openmc.SolidRayTracePlot` class allows three dimensional
 visualization of detailed geometric features without voxelization. The plot
-above visualizes a geometry created by :class:`openmc.TRISO`, with the materials
+above visualizes a geometry created by :class:`openmc.model.TRISO`, with the materials
 in the fuel kernel distinguished by color. It was enclosed in a bounding box
 such that some kernels are cut off, revealing the inner structure of the kernel.
 
@@ -226,7 +226,7 @@ to create a perfectly looped gif. :attr:`~WireframeRayTracePlot.look_at` defines
 where the camera's centerline should point at.
 :attr:`~WireframeRayTracePlot.camera_position` similarly defines where the
 camera is situated in the universe level we seek to plot. The other settings
-resemble those employed by :class:`openmc.Plot`, with the exception of the
+resemble those employed by :class:`openmc.SlicePlot`, with the exception of the
 :meth:`~WireframeRayTracePlot.set_transparent` method and
 :attr:`~WireframeRayTracePlot.xs` dictionary. These are used to control volume
 rendering of material volumes. "xs" here stands for cross section, and it

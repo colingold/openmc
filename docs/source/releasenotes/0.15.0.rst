@@ -22,7 +22,7 @@ Compatibility Notes and Deprecations
 ------------------------------------
 
 Previously, specifying domain rejection for a source was only possible on the
-:class:`~openmc.IndependentSoure` class and worked by specifying a `domains`
+:class:`~openmc.IndependentSource` class and worked by specifying a `domains`
 argument. This capability has been generalized to all source classes and
 expanded as well; specifying a domain to reject on should now be done with the
 `constraints` argument as follows::

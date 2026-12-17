@@ -325,7 +325,7 @@ normalizing reaction rates:
 
 .. important::
 
-   Make sure you set the correct parameter in the :class:`openmc.abc.Integrator`
+   Make sure you set the correct parameter in the :class:`openmc.deplete.abc.Integrator`
    class. Use the ``source_rates`` parameter when
    ``normalization_mode == source-rate``, and use ``power`` or ``power_density``
    when ``normalization_mode == fission-q``.

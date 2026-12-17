@@ -657,9 +657,10 @@ class Regions1D(EqualityMixin):
     functions : Iterable of Callable
         Functions which are to be combined in a piecewise fashion
     breakpoints : Iterable of float
-        The values of the dependent variable that define the domain of
-        each function. The `i`\ th and `(i+1)`\ th values are the limits of the
-        domain of the `i`\ th function. Values must be monotonically increasing.
+        Values of the independent variable at which one function switches to
+        the next, so there is one fewer breakpoint than functions. The
+        `i`\ th function applies above the `(i-1)`\ th breakpoint and up to
+        the `i`\ th breakpoint. Values must be monotonically increasing.
 
     Attributes
     ----------
