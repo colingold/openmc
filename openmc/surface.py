@@ -73,6 +73,22 @@ def _future_kwargs_warning_helper(cls, *args, **kwargs):
     return kwargs
 
 
+def _rotated_surface(surf, cls, inplace, **coeffs):
+    # Create a new surface of class cls as the result of rotating surf. A
+    # surface cannot change its class in place, so with inplace the new
+    # surface takes over the ID of surf instead.
+    kwargs = {'boundary_type': surf.boundary_type, 'albedo': surf.albedo,
+              'name': surf.name}
+    if inplace:
+        warn(f'{type(surf).__name__} {surf.id} cannot be rotated in place '
+             f'since it becomes a {cls.__name__}; a new surface with the same '
+             'ID is returned instead.')
+        kwargs['surface_id'] = surf.id
+    with catch_warnings():
+        simplefilter('ignore', IDWarning)
+        return cls(**kwargs, **coeffs)
+
+
 def get_rotation_matrix(rotation, order='xyz'):
     r"""Generate a 3x3 rotation matrix from input angles
 
@@ -294,33 +310,6 @@ class Surface(IDManagerMixin, ABC):
 
         return memo[self]
 
-    def _change_type(self, cls, coeffs):
-        """Turn this surface, in place, into an instance of another class.
-
-        Used by in-place transformations that produce a different surface
-        type (e.g., rotating an :class:`XCylinder` gives a :class:`Cylinder`)
-        so that the original object, with its ID and boundary condition, is
-        modified rather than replaced.
-
-        Parameters
-        ----------
-        cls : type
-            Surface class to change to
-        coeffs : dict
-            Coefficients of the surface of the new class
-
-        Returns
-        -------
-        openmc.Surface
-            This surface
-
-        """
-        self.__class__ = cls
-        self._coefficients = {}
-        for key, val in coeffs.items():
-            setattr(self, key, val)
-        return self
-
     def normalize(self, coeffs=None):
         """Normalize coefficients by first nonzero value
 
@@ -432,7 +421,10 @@ class Surface(IDManagerMixin, ABC):
             angles :math:`(\phi, \theta, \psi)`.
         inplace : bool
             Whether or not to return a new instance of Surface or to modify the
-            coefficients of this Surface in place. Defaults to False.
+            coefficients of this Surface in place. Defaults to False. If the
+            rotation changes the type of surface (e.g., an
+            :class:`openmc.XCylinder` becomes an :class:`openmc.Cylinder`), a
+            new surface with the same ID is returned and a warning is issued.
 
         Returns
         -------
@@ -670,12 +662,10 @@ class PlaneMixin:
         # Compute new rotated coefficients a, b, c
         a, b, c = Rmat @ [a, b, c]
 
-        if inplace:
-            surf._change_type(Plane, {'a': a, 'b': b, 'c': c, 'd': d})
+        if inplace and type(surf) is Plane:
+            surf.a, surf.b, surf.c = a, b, c
         else:
-            surf = Plane(a=a, b=b, c=c, d=d,
-                         boundary_type=surf.boundary_type,
-                         albedo=surf.albedo, name=surf.name)
+            surf = _rotated_surface(surf, Plane, inplace, a=a, b=b, c=c, d=d)
 
         return surf.translate(pivot, inplace=inplace)
 
@@ -1168,16 +1158,7 @@ class QuadricMixin:
         else:
             base_cls = type(tsurf)._virtual_base
             coeffs = {k: getattr(tsurf, k) for k in base_cls._coeff_keys}
-            if inplace:
-                # Change the surface itself into the virtual base class. Its
-                # axis and origin are unchanged by this, so tsurf (which is
-                # the same object) can still be used below.
-                surf = tsurf._change_type(base_cls, coeffs)
-            else:
-                # Create new instance of the virtual base class
-                surf = base_cls(boundary_type=tsurf.boundary_type,
-                                albedo=tsurf.albedo, name=tsurf.name,
-                                **coeffs)
+            surf = _rotated_surface(tsurf, base_cls, inplace, **coeffs)
 
         # Perform rotations on axis, origin, or quadric coefficients
         if hasattr(surf, 'dx'):
@@ -2367,18 +2348,12 @@ class TorusMixin:
         cls = [XTorus, YTorus, ZTorus][new_index]
 
         # Create rotated torus
-        kwargs = {
-            'boundary_type': surf.boundary_type,
-            'albedo': surf.albedo,
-            'name': surf.name,
-            'a': surf.a, 'b': surf.b, 'c': surf.c
-        }
-        if inplace:
-            del kwargs['boundary_type'], kwargs['albedo'], kwargs['name']
-            surf._change_type(cls, dict(x0=center[0], y0=center[1],
-                                        z0=center[2], **kwargs))
+        if inplace and type(surf) is cls:
+            surf.x0, surf.y0, surf.z0 = center
         else:
-            surf = cls(x0=center[0], y0=center[1], z0=center[2], **kwargs)
+            surf = _rotated_surface(surf, cls, inplace, x0=center[0],
+                                    y0=center[1], z0=center[2], a=surf.a,
+                                    b=surf.b, c=surf.c)
 
         return surf.translate(pivot, inplace=inplace)
 
