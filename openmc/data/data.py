@@ -426,10 +426,10 @@ def water_density(temperature, pressure=0.1013):
     # Make sure the temperature and pressure are inside the min/max region 1
     # bounds.  (Relax the 273.15 bound to 273 in case a user wants 0 deg C data
     # but they only use 3 digits for their conversion to K.)
-    if pressure <= 0.0:
-        raise ValueError("Pressure must be positive.")
-    elif pressure > 100.0:
+    if pressure > 100.0:
         warn("Results are not valid for pressures above 100 MPa.")
+    elif pressure <= 0.0:
+        raise ValueError("Pressure must be positive.")
     if temperature <= 0.0:
         raise ValueError('Temperature must be positive.')
     elif temperature < 273:

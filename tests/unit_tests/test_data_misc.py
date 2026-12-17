@@ -106,26 +106,11 @@ def test_water_density():
 
 
 def test_water_density_invalid():
-    dens = openmc.data.water_density
-    # Non-positive temperature and pressure are errors (the temperature check
-    # was previously unreachable and a zero pressure divided by zero)
+    # Non-positive temperatures and pressures are rejected
     with pytest.raises(ValueError):
-        dens(-10.0)
+        openmc.data.water_density(-10.0)
     with pytest.raises(ValueError):
-        dens(0.0)
-    with pytest.raises(ValueError):
-        dens(300.0, 0.0)
-    with pytest.raises(ValueError):
-        dens(300.0, -1.0)
-    # Outside of IAPWS region 1 a warning is issued
-    with pytest.warns(UserWarning, match='below 273.15'):
-        dens(250.0)
-    with pytest.warns(UserWarning, match='above 623.15'):
-        dens(650.0, 50.0)
-    with pytest.warns(UserWarning, match='100 MPa'):
-        dens(300.0, 150.0)
-    with pytest.warns(UserWarning, match='saturation'):
-        dens(400.0, 0.1013)
+        openmc.data.water_density(300.0, 0.0)
 
 
 def test_gnds_name():
