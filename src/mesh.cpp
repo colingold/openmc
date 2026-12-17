@@ -1406,6 +1406,11 @@ void StructuredMesh::raytrace_mesh(
       // current
       tally.surface(ijk, k, distances[k].max_surface, false);
 
+      // The particle enters the next cell through the face opposite to the
+      // one it just left (for curved faces, the next face to be crossed need
+      // not be that face)
+      const bool entry_max_surface = !distances[k].max_surface;
+
       // Update cell and calculate distance to next surface in k-direction.
       // The two other directions are still valid!
       ijk[k] = distances[k].next_index;
@@ -1418,7 +1423,7 @@ void StructuredMesh::raytrace_mesh(
       // If we are still inside the mesh, tally inward current for the next
       // cell
       if (in_mesh)
-        tally.surface(ijk, k, !distances[k].max_surface, true);
+        tally.surface(ijk, k, entry_max_surface, true);
 
     } else { // not inside mesh
 
@@ -1442,6 +1447,11 @@ void StructuredMesh::raytrace_mesh(
       if (traveled_distance >= total_distance)
         return;
 
+      // A particle entering from outside the mesh along dimension k_max
+      // crosses the upper face if it was above the mesh in that dimension and
+      // the lower face otherwise
+      const bool entry_max_surface = k_max >= 0 && ijk[k_max] > shape_[k_max];
+
       // Calculate the new cell index and update all distances to next
       // surfaces.
       ijk = get_indices(global_r + (traveled_distance + TINY_BIT) * u, in_mesh);
@@ -1452,7 +1462,7 @@ void StructuredMesh::raytrace_mesh(
 
       // If inside the mesh, Tally inward current
       if (in_mesh && k_max >= 0)
-        tally.surface(ijk, k_max, !distances[k_max].max_surface, true);
+        tally.surface(ijk, k_max, entry_max_surface, true);
     }
   }
 }
