@@ -48,13 +48,8 @@ def linearize(x, f, tolerance=0.001):
             # Linearly interpolate between the bounding points
             y_interp = y_low + (y_high - y_low)/(x_high - x_low)*(x_mid - x_low)
 
-            # Check the error on the interpolated point and compare to
-            # tolerance. If the function is zero at the midpoint, the relative
-            # error is undefined: accept the interpolation only if it is exact.
-            if y_mid != 0.0:
-                error = abs((y_interp - y_mid)/y_mid)
-            else:
-                error = 0.0 if y_interp == 0.0 else np.inf
+            # Check the error on the interpolated point and compare to tolerance
+            error = abs((y_interp - y_mid)/y_mid)
             if error > tolerance:
                 x_stack.insert(-1, x_mid)
                 y_stack.insert(-1, y_mid)

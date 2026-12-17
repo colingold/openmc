@@ -150,25 +150,14 @@ class Tabulated1D(Function1D):
     """
 
     def __init__(self, x, y, breakpoints=None, interpolation=None):
-        if breakpoints is None and interpolation is None:
-            # Single linear-linear interpolation region by default
-            self.breakpoints = np.array([len(x)])
-            self.interpolation = np.array([2])
-        elif breakpoints is None:
-            # A single interpolation region covering all points
-            interpolation = np.asarray(interpolation, dtype=int).ravel()
-            if interpolation.size != 1:
-                raise ValueError('Breakpoints must be given when there is '
-                                 'more than one interpolation region.')
-            self.breakpoints = np.array([len(x)])
-            self.interpolation = interpolation
-        elif interpolation is None:
-            # Linear-linear interpolation in every region
-            self.breakpoints = np.asarray(breakpoints, dtype=int)
-            self.interpolation = np.full(self.breakpoints.shape, 2)
-        else:
-            self.breakpoints = np.asarray(breakpoints, dtype=int)
-            self.interpolation = np.asarray(interpolation, dtype=int)
+        if breakpoints is None:
+            # Single interpolation region by default
+            breakpoints = [len(x)]
+        if interpolation is None:
+            # Linear-linear interpolation by default
+            interpolation = [2]*len(breakpoints)
+        self.breakpoints = np.asarray(breakpoints, dtype=int)
+        self.interpolation = np.asarray(interpolation, dtype=int)
 
         self.x = np.asarray(x)
         self.y = np.asarray(y)
@@ -669,11 +658,9 @@ class Regions1D(EqualityMixin):
     functions : Iterable of Callable
         Functions which are to be combined in a piecewise fashion
     breakpoints : Iterable of float
-        Values of the independent variable at which the function used
-        switches from one to the next. There must be one fewer breakpoint than
-        functions: the `i`\ th function applies for :math:`x` up to and
-        including the `i`\ th breakpoint and above the `(i-1)`\ th breakpoint.
-        Values must be monotonically increasing.
+        The values of the dependent variable that define the domain of
+        each function. The `i`\ th and `(i+1)`\ th values are the limits of the
+        domain of the `i`\ th function. Values must be monotonically increasing.
 
     Attributes
     ----------

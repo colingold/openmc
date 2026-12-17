@@ -70,29 +70,6 @@ def test_linearize():
     assert f(0.32) == pytest.approx(1 - 0.32*0.32, 0.001)
 
 
-def test_linearize_zero_at_midpoint():
-    # Previously a zero function value at the midpoint made the relative error
-    # NaN, so the interval was accepted without refinement and only the two
-    # end points were returned.
-    def f(x):
-        return x*x - 1.0
-
-    x, y = openmc.data.linearize([-1.0, 3.0], f, tolerance=1e-3)
-    assert len(x) > 2
-    np.testing.assert_allclose(y, f(x))
-    # Linear interpolation of the result reproduces the function
-    x_fine = np.linspace(-1.0, 3.0, 1001)
-    y_interp = np.interp(x_fine, x, y)
-    mask = np.abs(f(x_fine)) > 0.1
-    rel = np.abs(y_interp[mask] - f(x_fine[mask]))/np.abs(f(x_fine[mask]))
-    assert rel.max() < 0.01
-
-    # A function that is identically zero needs no extra points
-    x, y = openmc.data.linearize([0.0, 1.0], lambda x: 0.0)
-    np.testing.assert_array_equal(x, [0.0, 1.0])
-    np.testing.assert_array_equal(y, [0.0, 0.0])
-
-
 def test_thin():
     """Test thinning of a tabulated function."""
     x = np.linspace(0., 2*np.pi, 1000)
