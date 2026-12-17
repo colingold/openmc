@@ -240,7 +240,8 @@ distribution that directs a larger fraction of the simulated histories towards
 phase space regions of interest than would be found there under analog sampling.
 In order to preserve an unbiased estimate of the tally mean, the weight of these
 source sites is set to the probability of sampling the site with analog
-sampling, divided by the probability assigned by the biased distribution. While the assignment of statistical weights is outlined in the
+sampling, divided by the probability assigned by the biased distribution.
+While the assignment of statistical weights is outlined in the
 :ref:`methods section <methods_source_biasing>`, this section demonstrates the
 implementation of source biasing to problems in OpenMC.
 

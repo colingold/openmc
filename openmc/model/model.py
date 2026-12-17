@@ -298,7 +298,8 @@ class Model:
         This method adds tallies to the model for calculating two kinetics
         parameters, the generation time and the effective delayed neutron
         fraction (beta effective). After a model is run, these parameters can be
-        determined through the :meth:`openmc.StatePoint.get_kinetics_parameters` method.
+        determined through the
+        :meth:`openmc.StatePoint.get_kinetics_parameters` method.
 
         Parameters
         ----------
