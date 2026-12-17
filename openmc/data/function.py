@@ -150,13 +150,14 @@ class Tabulated1D(Function1D):
     """
 
     def __init__(self, x, y, breakpoints=None, interpolation=None):
-        if breakpoints is None or interpolation is None:
-            # Single linear-linear interpolation region by default
-            self.breakpoints = np.array([len(x)])
-            self.interpolation = np.array([2])
-        else:
-            self.breakpoints = np.asarray(breakpoints, dtype=int)
-            self.interpolation = np.asarray(interpolation, dtype=int)
+        if breakpoints is None:
+            # Single interpolation region by default
+            breakpoints = [len(x)]
+        if interpolation is None:
+            # Linear-linear interpolation by default
+            interpolation = [2]*len(breakpoints)
+        self.breakpoints = np.asarray(breakpoints, dtype=int)
+        self.interpolation = np.asarray(interpolation, dtype=int)
 
         self.x = np.asarray(x)
         self.y = np.asarray(y)

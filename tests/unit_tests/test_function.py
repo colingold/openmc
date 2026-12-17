@@ -151,3 +151,9 @@ def test_sum_functions_integer_grid():
     s = openmc.data.sum_functions([f, p])
     assert s.y.dtype == np.float64
     assert np.allclose(s.y, [10.0, 19.0])
+
+
+def test_tabulated1d_interpolation_without_breakpoints():
+    # Log-log interpolation over the whole table is exact for y = x^2
+    f = openmc.data.Tabulated1D([1.0, 10.0], [1.0, 100.0], interpolation=[5])
+    assert f(np.sqrt(10.0)) == pytest.approx(10.0)
