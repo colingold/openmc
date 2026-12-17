@@ -876,3 +876,25 @@ def test_normalize():
 
     p2 = openmc.YPlane(1.0)
     assert p1.normalize() == p2.normalize()
+
+
+@pytest.mark.parametrize("surf, rotation", [
+    (openmc.Plane(a=1.0, b=2.0, d=3.0), (10., 90., 30.)),
+    (openmc.Cylinder(r=1.0), (10., 90., 30.)),
+    (openmc.XTorus(y0=1.0, a=2.0, b=1.0, c=1.0), (90., 0., 0.)),
+])
+def test_rotate_inplace(surf, rotation):
+    expected = surf.rotate(rotation, pivot=(1., 2., 3.))
+    assert surf.rotate(rotation, pivot=(1., 2., 3.), inplace=True) is surf
+    for key in surf._coeff_keys:
+        assert getattr(surf, key) == pytest.approx(getattr(expected, key))
+
+
+@pytest.mark.parametrize("surf", [
+    openmc.XPlane(), openmc.XCylinder(r=1.0), openmc.XTorus(a=2.0, b=1.0, c=1.0)
+])
+def test_rotate_inplace_new_type(surf):
+    with pytest.warns(UserWarning, match='cannot be rotated in place'):
+        rotated = surf.rotate((0., 90., 0.), inplace=True)
+    assert type(rotated) is not type(surf)
+    assert rotated.id == surf.id
