@@ -105,6 +105,14 @@ def test_water_density():
     assert dens(500.0, 3.0) == pytest.approx(1e-3/0.120241800e-2, 1e-6)
 
 
+def test_water_density_invalid():
+    # Non-positive temperatures and pressures are rejected
+    with pytest.raises(ValueError):
+        openmc.data.water_density(-10.0)
+    with pytest.raises(ValueError):
+        openmc.data.water_density(300.0, 0.0)
+
+
 def test_gnds_name():
     assert openmc.data.gnds_name(1, 1) == 'H1'
     assert openmc.data.gnds_name(40, 90) == ('Zr90')

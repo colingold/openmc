@@ -428,14 +428,14 @@ def water_density(temperature, pressure=0.1013):
     # but they only use 3 digits for their conversion to K.)
     if pressure > 100.0:
         warn("Results are not valid for pressures above 100 MPa.")
-    elif pressure < 0.0:
+    elif pressure <= 0.0:
         raise ValueError("Pressure must be positive.")
-    if temperature < 273:
+    if temperature <= 0.0:
+        raise ValueError('Temperature must be positive.')
+    elif temperature < 273:
         warn("Results are not valid for temperatures below 273.15 K.")
     elif temperature > 623.15:
         warn("Results are not valid for temperatures above 623.15 K.")
-    elif temperature <= 0.0:
-        raise ValueError('Temperature must be positive.')
 
     # IAPWS region 4 parameters
     n4 = [0.11670521452767e4, -0.72421316703206e6, -0.17073846940092e2,

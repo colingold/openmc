@@ -130,14 +130,15 @@ class CMFDMesh:
                        self._get_repr(self._width, "Width") + "\n" +
                        self._get_repr(self._albedo, "Albedo"))
         elif self._mesh_type == 'rectilinear':
-            outstr += (self._get_repr(self._grid[0], "X-grid") + "\n" +
-                       self._get_repr(self._grid[1], "Y-grid") + "\n" +
-                       self._get_repr(self._grid[2], "Z-grid"))
+            grid = self._grid if self._grid is not None else [None]*3
+            outstr += (self._get_repr(grid[0], "X-grid") + "\n" +
+                       self._get_repr(grid[1], "Y-grid") + "\n" +
+                       self._get_repr(grid[2], "Z-grid"))
         return outstr
 
     def _get_repr(self, list_var, label):
         outstr = f"\t{label:<11} = "
-        if list(list_var):
+        if list_var is not None and len(list_var) > 0:
             outstr += ", ".join(str(i) for i in list_var)
         return outstr
 
